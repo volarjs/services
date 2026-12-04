@@ -349,10 +349,19 @@ export function create({
 					getContainingDocument(resource) {
 						const decoded = context.decodeEmbeddedDocumentUri(resource);
 						if (decoded) {
+							const [sourceUri] = decoded;
+							const root = context.language.scripts.get(sourceUri)?.generated?.root;
+							const children: { uri: URI }[] = [];
+							if (root) {
+								for (const virtualCode of forEachEmbeddedCode(root)) {
+									if (matchDocument(documentSelector, virtualCode)) {
+										children.push({ uri: context.encodeEmbeddedDocumentUri(sourceUri, virtualCode.id) });
+									}
+								}
+							}
 							return {
-								uri: decoded[0],
-								// Include the embedded document itself so its headers are found
-								children: [{ uri: resource }],
+								uri: sourceUri,
+								children,
 							};
 						}
 					},
