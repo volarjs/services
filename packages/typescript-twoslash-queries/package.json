@@ -30,10 +30,14 @@
 		"volar-service-typescript": "0.0.71"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~2.4.0"
+		"@volar/language-service": "~2.4.0",
+		"typescript": "<7"
 	},
 	"peerDependenciesMeta": {
 		"@volar/language-service": {
+			"optional": true
+		},
+		"typescript": {
 			"optional": true
 		}
 	}

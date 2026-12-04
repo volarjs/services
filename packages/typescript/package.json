@@ -37,10 +37,14 @@
 		"vscode-uri": "^3.0.8"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~2.4.0"
+		"@volar/language-service": "~2.4.0",
+		"typescript": "<7"
 	},
 	"peerDependenciesMeta": {
 		"@volar/language-service": {
+			"optional": true
+		},
+		"typescript": {
 			"optional": true
 		}
 	}

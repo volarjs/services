@@ -214,6 +214,9 @@ importers:
       semver:
         specifier: ^7.6.2
         version: 7.7.4
+      typescript:
+        specifier: <7
+        version: 5.9.3
       typescript-auto-import-cache:
         specifier: ^0.3.5
         version: 0.3.6
@@ -242,6 +245,9 @@ importers:
       '@volar/language-service':
         specifier: ~2.4.0
         version: 2.4.28
+      typescript:
+        specifier: <7
+        version: 5.9.3
       vscode-uri:
         specifier: ^3.0.8
         version: 3.1.0
