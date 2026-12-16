@@ -1,4 +1,4 @@
-import { transformLocations } from '@volar/language-service';
+import { transformSelectionRanges } from '@volar/language-service';
 import { getGeneratedPositions, getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
 import type * as html from 'vscode-html-languageservice';
 import type { PugDocument } from '../pugDocument';
@@ -18,6 +18,6 @@ export function register(htmlLs: html.LanguageService) {
 			htmlPosArr,
 		);
 
-		return transformLocations(htmlResult, htmlRange => getSourceRange(pugDoc.docs, htmlRange));
+		return transformSelectionRanges(htmlResult, htmlRange => getSourceRange(pugDoc.docs, htmlRange));
 	};
 }
