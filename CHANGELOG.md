@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.72 (2026-12-04)
+
+- fix(typescript): follow VS Code's unified js/ts settings through a client middleware (#137)
+- feat: update yaml-language-server to 1.24
+- fix(yaml): preserve absolute URIs in schema resolution
+- fix(markdown): list every embedded Markdown document of the containing file
+- fix(markdown): include embedded document in its containing document
+- fix(typescript): declare the optional `typescript` peer dependency (#134)
+
 ## 0.0.71 (2026-05-09)
 
 - fix(css,html): set non-existent file size to `-1` (#121)
