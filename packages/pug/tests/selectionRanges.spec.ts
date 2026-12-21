@@ -31,3 +31,14 @@ test('every selection range is one of the pug code', () => {
 		pugCode,
 	]);
 });
+
+test('every cursor has its own ranges, and an empty one where the pug code has no HTML', () => {
+	const pugDoc = pugLs.parsePugDocument('ul\n  if shown\n    li a');
+	const { pugTextDocument } = pugDoc;
+	const positions = ['ul', 'shown', 'li'].map(text =>
+		pugTextDocument.positionAt(pugTextDocument.getText().indexOf(text) + 1)
+	);
+	const selections = pugLs.getSelectionRanges(pugDoc, positions);
+	expect(selections.map(({ range }) => pugTextDocument.getText(range))).toEqual(['ul', '', 'li']);
+	expect(selections[1]).toEqual({ range: { start: positions[1], end: positions[1] } });
+});
