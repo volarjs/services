@@ -11,13 +11,15 @@ export function buildHTML(pugCode: string, pieces: CompileResult['pieces']) {
 			continue;
 		}
 		const { start, end } = piece;
-		const text = piece.text ?? pugCode.slice(start, end);
+		const pugText = pugCode.slice(start, end);
+		const text = piece.text ?? pugText;
 		mappings.push({
 			virtualStart: html.length,
 			virtualEnd: html.length + text.length,
 			originalStart: start,
 			originalEnd: end,
-			kind: SpanMapKind.Verbatim,
+			// `class` stands for the `.` of a class literal, and `<` for no text at all
+			kind: text === pugText ? SpanMapKind.Verbatim : SpanMapKind.Atom,
 		});
 		html += text;
 	}
