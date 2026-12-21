@@ -21,8 +21,8 @@ importers:
         specifier: latest
         version: 8.56.1(@typescript-eslint/parser@8.56.1(eslint@9.27.0)(typescript@5.9.3))(eslint@9.27.0)(typescript@5.9.3)
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       dprint:
         specifier: latest
         version: 0.52.0
@@ -36,8 +36,8 @@ importers:
   packages/css:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       vscode-css-languageservice:
         specifier: ^6.3.0
         version: 6.3.10
@@ -61,8 +61,8 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       '@vscode/emmet-helper':
         specifier: ^2.9.3
         version: 2.11.0
@@ -77,8 +77,8 @@ importers:
   packages/html:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       vscode-html-languageservice:
         specifier: ^5.3.0
         version: 5.6.2
@@ -96,8 +96,8 @@ importers:
   packages/json:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       vscode-json-languageservice:
         specifier: ^5.4.0
         version: 5.7.2
@@ -112,8 +112,8 @@ importers:
   packages/markdown:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       markdown-it:
         specifier: ^14.1.0
         version: 14.1.1
@@ -137,8 +137,8 @@ importers:
   packages/prettier:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       vscode-uri:
         specifier: ^3.0.8
         version: 3.1.0
@@ -156,14 +156,14 @@ importers:
         specifier: ^0.10.0
         version: 0.10.0
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
 
   packages/pug:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       muggle-pug:
         specifier: ^0.2.1
         version: 0.2.1
@@ -187,8 +187,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
     devDependencies:
       '@types/node':
         specifier: latest
@@ -197,8 +197,8 @@ importers:
   packages/sass-formatter:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       sass-formatter:
         specifier: ^0.7.9
         version: 0.7.9
@@ -206,8 +206,8 @@ importers:
   packages/yaml:
     dependencies:
       '@volar/language-service':
-        specifier: ~3.0.0-alpha.0
-        version: 3.0.0-alpha.0
+        specifier: ~3.0.0-alpha.2
+        version: 3.0.0-alpha.2
       vscode-uri:
         specifier: ^3.0.8
         version: 3.1.0
@@ -860,20 +860,20 @@ packages:
   '@volar/language-core@2.4.28':
     resolution: {integrity: sha512-w4qhIJ8ZSitgLAkVay6AbcnC7gP3glYM3fYwKV3srj8m494E3xtrCv6E+bWviiK/8hs6e6t1ij1s2Endql7vzQ==}
 
-  '@volar/language-core@3.0.0-alpha.0':
-    resolution: {integrity: sha512-uswxllbuTskkrfh0cJvhqFBsU+7pP8NXsauxydOQdh85UFq0T9jq3pnUVa7vYYB5IQo4zmPjGH8316uWw9ULZA==}
+  '@volar/language-core@3.0.0-alpha.2':
+    resolution: {integrity: sha512-qrIzgCFVrhkD4blzfCPGG20fwiTcT+zMYCq1IES9TJnqSvhSk05KlAXKjTDDGmf0eYamAfluI784DNHDjHayXQ==}
 
   '@volar/language-hub@0.0.1':
     resolution: {integrity: sha512-2eOUnlMKTyjtlXIVd+6pfAtcuVugxCOgpNgcLWmlPuncQTG5C1E5mTDL/PUMw7aEnLySUOtMTIp8lT3vk/7w6Q==}
 
-  '@volar/language-service@3.0.0-alpha.0':
-    resolution: {integrity: sha512-xpDRC42y66AOou2iTiSXxpr51Kc+FHGzKZH6XUM0ayt/wWAr2fuzWtk3j6W5hBdeu1S15xtwcizEPOotvEPiSg==}
+  '@volar/language-service@3.0.0-alpha.2':
+    resolution: {integrity: sha512-NIcLKKnVIFBxZJtgx+vaPYBT2MfaW95U7Adydb6wr1bCvueCxswHiRN9iLjLE6X1YKThxWsClj1uxGq8wOIo4A==}
 
   '@volar/source-map@2.4.28':
     resolution: {integrity: sha512-yX2BDBqJkRXfKw8my8VarTyjv48QwxdJtvRgUpNE5erCsgEUdI2DsLbpa+rOQVAJYshY99szEcRDmyHbF10ggQ==}
 
-  '@volar/source-map@3.0.0-alpha.0':
-    resolution: {integrity: sha512-b3AuLTrYP/4AozjaHXPkhjo3zeMVzd38SoYcZoomyEHwDSyk4xtqNHAkSvELQaWkiIsl9of4tPFxyzuuGG5UGw==}
+  '@volar/source-map@3.0.0-alpha.2':
+    resolution: {integrity: sha512-xqj52d4Csg1KcM0BuNEzNhlNM+SovvgI57YmUeTI8DXLUHSFwKU5/5S9k/r2xbUfp7vsNaR2Wfa5/YtQeuqP1g==}
 
   '@volar/typescript@2.4.28':
     resolution: {integrity: sha512-Ja6yvWrbis2QtN4ClAKreeUZPVYMARDYZl9LMEv1iQ1QdepB6wn0jTRxA9MftYmYa4DQ4k/DaSZpFPUfxl8giw==}
@@ -3094,22 +3094,22 @@ snapshots:
     dependencies:
       '@volar/source-map': 2.4.28
 
-  '@volar/language-core@3.0.0-alpha.0':
+  '@volar/language-core@3.0.0-alpha.2':
     dependencies:
-      '@volar/source-map': 3.0.0-alpha.0
+      '@volar/source-map': 3.0.0-alpha.2
 
   '@volar/language-hub@0.0.1': {}
 
-  '@volar/language-service@3.0.0-alpha.0':
+  '@volar/language-service@3.0.0-alpha.2':
     dependencies:
-      '@volar/language-core': 3.0.0-alpha.0
+      '@volar/language-core': 3.0.0-alpha.2
       vscode-languageserver-protocol: 3.17.5
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
 
   '@volar/source-map@2.4.28': {}
 
-  '@volar/source-map@3.0.0-alpha.0': {}
+  '@volar/source-map@3.0.0-alpha.2': {}
 
   '@volar/typescript@2.4.28':
     dependencies:
