@@ -58,7 +58,8 @@ describe.each([0, 1, 3])('a mixin that is called %i times', count => {
 	});
 
 	test('has its symbols once, where they are written', async () => {
-		const calls = Array.from({ length: count }, () => ['b', '+item(1)\n      b in', []]);
+		// an element starts where the one before it ends, as its `<` is where the end tag of that one is
+		const calls = Array.from({ length: count }, (_, i) => ['b', i ? '+item(1)\n      b in' : 'b in', []]);
 		const em = `em\n${call.repeat(count)}`.trim();
 		expect(await pug.outline()).toEqual([
 			['li.row', 'li.row\n    a(href="/x") link', [['a', 'a(href="/x") link', []]]],
@@ -95,5 +96,5 @@ test('mixins beyond the limit of muggle-pug are an error, and have their results
 
 test('an element has the mixin that is defined in it', async () => {
 	const pug = open('div\n  mixin item\n    p a\n');
-	expect(await pug.outline()).toEqual([['div', 'div\n  mixin item\n    p a', [['p', 'mixin item\n    p a', []]]]]);
+	expect(await pug.outline()).toEqual([['div', 'div\n  mixin item\n    p a', [['p', 'p a', []]]]]);
 });
