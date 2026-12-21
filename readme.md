@@ -16,7 +16,8 @@ Please note that services in this repository are designed to work with the Volar
 | pug                         |                                                                                                                                                               | ✅           | ✅            | ✅          |            |
 | pug-beautify                | [pug-beautify](https://github.com/vingorius/pug-beautify)                                                                                                     |             |              |            | ✅          |
 | sass-formatter              | [sass-formatter](https://github.com/TheRealSyler/sass-formatter)                                                                                              |             |              |            | ✅          |
-| typescript                  | [TypeScript](https://github.com/microsoft/TypeScript)                                                                                                         | ✅           | ✅            | ✅          | ✅          |
-| typescript-twoslash-queries | [vscode-twoslash-queries](https://github.com/orta/vscode-twoslash-queries)                                                                                    |             | ✅            |            |            |
 | vetur                       | [vls](https://github.com/vuejs/vetur)                                                                                                                         |             | ✅            |            |            |
 | yaml                        | [yaml-language-server](https://github.com/redhat-developer/yaml-language-server)                                                                             |             | ✅            | ✅          |            |
+
+This version is for Volar.js 3. `volar-service-typescript` and `volar-service-typescript-twoslash-queries` are only on version 0.0.x, for
+Volar.js 2.4: Volar.js 3 has no TypeScript integration of its own, as TypeScript 7.1 reads other languages through content mappers.

@@ -15,8 +15,6 @@
 		{ "path": "./packages/pug/tsconfig.json" },
 		{ "path": "./packages/pug-beautify/tsconfig.json" },
 		{ "path": "./packages/sass-formatter/tsconfig.json" },
-		{ "path": "./packages/typescript/tsconfig.json" },
-		{ "path": "./packages/typescript-twoslash-queries/tsconfig.json" },
 		{ "path": "./packages/yaml/tsconfig.json" }
 	]
 }
