@@ -1,4 +1,4 @@
-import { type LanguageServiceContext, transformCompletionList } from '@volar/language-service';
+import { type LanguageServiceContext, SpanMapFeature, transformCompletionList } from '@volar/language-service';
 import { getGeneratedPositions, getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
 import type * as html from 'vscode-html-languageservice';
 import { TextDocument } from 'vscode-html-languageservice';
@@ -35,7 +35,7 @@ export function register(htmlLs: html.LanguageService) {
 			return htmlComplete;
 		}
 
-		for (const htmlPos of getGeneratedPositions(pugDoc.docs, pos)) {
+		for (const htmlPos of getGeneratedPositions(pugDoc.docs, pos, SpanMapFeature.All)) {
 			const htmlComplete = documentContext
 				? await htmlLs.doComplete2(
 					pugDoc.docs[1],

@@ -20,42 +20,6 @@ function scanTokens(pugDoc: PugDocument, initialOffset?: number) {
 	return tokens;
 }
 
-interface Segment {
-	virtualStart: number;
-	virtualEnd: number;
-	originalStart: number;
-	originalEnd: number;
-}
-
-// volar.js 4 maps with `SpanMap` segments and `virtualToOriginalPositions`
-// instead of `{ sourceOffsets, generatedOffsets, lengths }` objects and `toSourceLocation`.
-function withSpanMap(pugDoc: PugDocument): PugDocument {
-	const [pugTextDocument, htmlTextDocument, mapper] = pugDoc.docs;
-	const source = mapper as unknown as {
-		segments?: Segment[];
-		mappings?: { sourceOffsets: number[]; generatedOffsets: number[]; lengths: number[] }[];
-	};
-	if (source.segments) {
-		return pugDoc;
-	}
-	const segments = source.mappings!.flatMap(mapping =>
-		mapping.sourceOffsets.map((sourceOffset, i): Segment => ({
-			virtualStart: mapping.generatedOffsets[i],
-			virtualEnd: mapping.generatedOffsets[i] + mapping.lengths[i],
-			originalStart: sourceOffset,
-			originalEnd: sourceOffset + mapping.lengths[i],
-		}))
-	);
-	const spanMap = {
-		segments,
-		virtualToOriginalPositions: (offset: number) =>
-			segments
-				.filter(segment => segment.virtualStart <= offset && offset <= segment.virtualEnd)
-				.map(segment => ({ position: segment.originalStart + offset - segment.virtualStart })),
-	};
-	return { ...pugDoc, docs: [pugTextDocument, htmlTextDocument, spanMap as never] };
-}
-
 describe('pug scanner', () => {
 	const pugDoc = pugLs.parsePugDocument(pugCode);
 
@@ -68,11 +32,5 @@ describe('pug scanner', () => {
 				expect(pugCode.slice(offset, end)).toBe(text);
 			}
 		}
-	});
-
-	test('scans the same with a volar.js 4 span map', () => {
-		expect(scanTokens(withSpanMap(pugDoc))).toEqual(scanTokens(pugDoc));
-		const initialOffset = pugCode.indexOf('a(');
-		expect(scanTokens(withSpanMap(pugDoc), initialOffset)).toEqual(scanTokens(pugDoc, initialOffset));
 	});
 });

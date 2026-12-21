@@ -18,7 +18,6 @@ export function buildHTML(pugCode: string, pieces: CompileResult['pieces']) {
 			originalStart: start,
 			originalEnd: end,
 			kind: SpanMapKind.Verbatim,
-			features: 0,
 		});
 		html += text;
 	}
