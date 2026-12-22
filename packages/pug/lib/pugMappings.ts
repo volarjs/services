@@ -5,12 +5,17 @@ import type { CompileResult } from 'muggle-pug' with { 'resolution-mode': 'impor
 export function buildHTML(pugCode: string, pieces: CompileResult['pieces']) {
 	let html = '';
 	const mappings: SpanMapSegment[] = [];
-	for (const piece of pieces) {
+	for (const [i, piece] of pieces.entries()) {
 		if (typeof piece === 'string') {
 			html += piece;
 			continue;
 		}
 		const { start, end } = piece;
+		// The empty range at the end of an element is a place only where no range follows it: what starts there is not at the
+		// end of the element before it, but at its own start.
+		if (start === end && piece.text === undefined && typeof pieces[i + 1] === 'object') {
+			continue;
+		}
 		const pugText = pugCode.slice(start, end);
 		const text = piece.text ?? pugText;
 		mappings.push({
