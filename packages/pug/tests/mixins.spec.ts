@@ -58,12 +58,11 @@ describe.each([0, 1, 3])('a mixin that is called %i times', count => {
 	});
 
 	test('has its symbols once, where they are written', async () => {
-		// an element starts where the one before it ends, as its `<` is where the end tag of that one is
-		const calls = Array.from({ length: count }, (_, i) => ['b', i ? '+item(1)\n      b in' : 'b in', []]);
+		const calls = Array.from({ length: count }, () => ['b', 'b in', []]);
 		const em = `em\n${call.repeat(count)}`.trim();
 		expect(await pug.outline()).toEqual([
 			['li.row', 'li.row\n    a(href="/x") link', [['a', 'a(href="/x") link', []]]],
-			['ul', `block\nul\n  ${em}\n  p end`, [['em', em, calls], ['p', 'p end', []]]],
+			['ul', `ul\n  ${em}\n  p end`, [['em', em, calls], ['p', 'p end', []]]],
 		]);
 	});
 
