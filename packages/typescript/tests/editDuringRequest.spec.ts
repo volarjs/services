@@ -52,7 +52,7 @@ for (
 			test(`${name}: no answer if TypeScript has a later version`, async () => {
 				service = createService(fileName, before + script + after);
 				service.nextSync = () => service.edit(before + laterScript + after);
-				expect(await ask(request)).toBeUndefined();
+				await expect(ask(request)).rejects.toMatchObject({ code: -32801 }); // `ContentModified`: the editor asks again
 				expect(await ask(request)).toBeDefined();
 			});
 		}
