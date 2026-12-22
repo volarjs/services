@@ -858,7 +858,8 @@ export function convertOutliningSpan(outliningSpan: ts.OutliningSpan, document: 
 	return {
 		startLine: start.line,
 		endLine: end.line,
-		startCharacter: start.character,
+		// Clients that honor startCharacter would hide the `#region` title when folded
+		startCharacter: outliningSpan.kind === 'region' ? undefined : start.character,
 		endCharacter: end.character,
 		kind: convertOutliningSpanKind(outliningSpan.kind),
 	};
