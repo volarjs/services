@@ -38,14 +38,14 @@ export function register(htmlLs: html.LanguageService) {
 		for (const htmlPos of getGeneratedPositions(pugDoc.docs, pos, SpanMapFeature.All)) {
 			const htmlComplete = documentContext
 				? await htmlLs.doComplete2(
-					pugDoc.docs[1],
+					pugDoc.docs.document,
 					htmlPos,
 					pugDoc.htmlDocument,
 					documentContext,
 					options,
 				)
 				: htmlLs.doComplete(
-					pugDoc.docs[1],
+					pugDoc.docs.document,
 					htmlPos,
 					pugDoc.htmlDocument,
 					options,
@@ -54,7 +54,7 @@ export function register(htmlLs: html.LanguageService) {
 			return transformCompletionList(
 				htmlComplete,
 				htmlRange => getSourceRange(pugDoc.docs, htmlRange),
-				pugDoc.docs[1],
+				pugDoc.docs.document,
 				serviceContext,
 			);
 		}

@@ -7,7 +7,7 @@ export function register(htmlLs: html.LanguageService) {
 	return (pugDoc: PugDocument, pos: html.Position) => {
 		for (const htmlPos of getGeneratedPositions(pugDoc.docs, pos, SpanMapFeature.All)) {
 			const htmlResult = htmlLs.findDocumentHighlights(
-				pugDoc.docs[1],
+				pugDoc.docs.document,
 				htmlPos,
 				pugDoc.htmlDocument,
 			);

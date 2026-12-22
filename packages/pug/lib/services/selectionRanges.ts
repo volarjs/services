@@ -11,7 +11,7 @@ export function register(htmlLs: html.LanguageService) {
 			}
 		});
 		const htmlResult = htmlLs.getSelectionRanges(
-			pugDoc.docs[1],
+			pugDoc.docs.document,
 			htmlPosArr.filter(position => !!position),
 		);
 

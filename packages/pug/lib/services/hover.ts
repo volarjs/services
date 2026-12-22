@@ -7,7 +7,7 @@ export function register(htmlLs: html.LanguageService) {
 	return (pugDoc: PugDocument, pos: html.Position, options?: html.HoverSettings) => {
 		for (const htmlPos of getGeneratedPositions(pugDoc.docs, pos, SpanMapFeature.All)) {
 			const htmlResult = htmlLs.doHover(
-				pugDoc.docs[1],
+				pugDoc.docs.document,
 				htmlPos,
 				pugDoc.htmlDocument,
 				options,

@@ -1,28 +1,14 @@
-import {
-	createLanguage,
-	createLanguageService,
-	type LanguagePlugin,
-	SpanMapKind,
-	type VirtualCode,
-} from '@volar/language-service';
+import { createLanguageService, type LanguagePlugin, SpanMapKind, type VirtualCode } from '@volar/language-service';
 import { expect, test } from 'vitest';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import { URI } from 'vscode-uri';
 import { create } from '..';
 
 /**
  * A host language whose files embed Markdown blocks between `---md` and `---` lines.
  */
-const hostPlugin: LanguagePlugin<URI> = {
-	getLanguageId(uri) {
-		if (uri.path.endsWith('.host')) {
-			return 'host';
-		}
-	},
-	createVirtualCode(_uri, languageId, snapshot) {
-		if (languageId !== 'host') {
-			return;
-		}
-		const text = snapshot.getText(0, snapshot.getLength());
+const hostPlugin: LanguagePlugin = {
+	createVirtualCode(_fileName, text) {
 		const embeddedCodes: VirtualCode[] = [];
 		const blockRe = /---md\n([\s\S]*?)---/g;
 		let match: RegExpExecArray | null;
@@ -32,11 +18,7 @@ const hostPlugin: LanguagePlugin<URI> = {
 			embeddedCodes.push({
 				id: 'md' + embeddedCodes.length,
 				languageId: 'markdown',
-				snapshot: {
-					getText: (start, end) => content.slice(start, end),
-					getLength: () => content.length,
-					getChangeRange: () => undefined,
-				},
+				text: content,
 				mappings: [{
 					virtualStart: 0,
 					virtualEnd: content.length,
@@ -49,7 +31,7 @@ const hostPlugin: LanguagePlugin<URI> = {
 		return {
 			id: 'root',
 			languageId: 'host',
-			snapshot,
+			text,
 			mappings: [],
 			embeddedCodes,
 		};
@@ -58,16 +40,22 @@ const hostPlugin: LanguagePlugin<URI> = {
 
 function setup(text: string) {
 	const uri = URI.parse('file:///workspace/test.host');
-	const language = createLanguage<URI>([hostPlugin], new Map(), id => {
-		if (id.toString() === uri.toString()) {
-			language.scripts.set(id, {
-				getText: (start, end) => text.slice(start, end),
-				getLength: () => text.length,
-				getChangeRange: () => undefined,
-			});
-		}
-	});
-	const service = createLanguageService(language, [create()], { workspaceFolders: [] }, {});
+	const document = TextDocument.create(uri.toString(), 'host', 0, text);
+	const service = createLanguageService(
+		{
+			getDocument: id => id.toString() === uri.toString() ? document : undefined,
+			getLanguagePlugin: ({ languageId }) => languageId === 'host' ? hostPlugin : undefined,
+		},
+		[create()],
+		{
+			workspaceFolders: [URI.parse('file:///workspace')],
+			fs: {
+				stat: () => undefined,
+				readDirectory: () => [['other.md', 1]],
+				readFile: () => '# On Disk\n',
+			},
+		},
+	);
 	return { service, uri };
 }
 
@@ -93,4 +81,12 @@ test('same-file anchor completions include headers of every Markdown block of th
 	const labels = await anchorCompletions(text);
 	expect(labels).toContain('#first');
 	expect(labels).toContain('#second');
+});
+
+test('headers of a Markdown file that is not open are symbols of the workspace', async () => {
+	const { service } = setup('host');
+	const symbols = await service.getWorkspaceSymbols('');
+	expect(symbols.map(({ name, location }) => [name, location.uri])).toEqual([
+		['# On Disk', 'file:///workspace/other.md'],
+	]);
 });

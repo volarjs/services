@@ -6,7 +6,7 @@ import type { PugDocument } from '../pugDocument';
 export function register(htmlLs: html.LanguageService) {
 	return (pugDoc: PugDocument, docContext: html.DocumentContext) => {
 		const htmlResult = htmlLs.findDocumentLinks(
-			pugDoc.docs[1],
+			pugDoc.docs.document,
 			docContext,
 		);
 
