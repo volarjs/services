@@ -5,7 +5,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { URI } from 'vscode-uri';
 import { getFormatCodeSettings } from '../configs/getFormatCodeSettings';
 import { getUserPreferences } from '../configs/getUserPreferences';
-import { safeCall } from '../shared';
+import { ContentModifiedError, safeCall } from '../shared';
 import { convertFileTextChanges } from '../utils/lspConverters';
 import type { Data, FixAllData, RefactorData } from './codeAction';
 import type { SharedContext } from './types';
@@ -13,7 +13,8 @@ import type { SharedContext } from './types';
 export function register(ctx: SharedContext) {
 	return async (codeAction: vscode.CodeAction, formattingOptions: vscode.FormattingOptions | undefined) => {
 		const data: Data = codeAction.data;
-		const document = ctx.getTextDocument(URI.parse(data.uri))!;
+		const uri = URI.parse(data.uri);
+		const document = ctx.getTextDocument(uri)!;
 		const [formatOptions, preferences] = await Promise.all([
 			getFormatCodeSettings(ctx, document, formattingOptions),
 			getUserPreferences(ctx, document),
@@ -23,6 +24,9 @@ export function register(ctx: SharedContext) {
 			resolveFixAllCodeAction(ctx, codeAction, data, formatOptions, preferences);
 		}
 		else if (data?.type === 'refactor') {
+			if (ctx.getTextDocument(uri)?.version !== data.version) {
+				throw new ContentModifiedError(document);
+			}
 			resolveRefactorCodeAction(ctx, codeAction, data, formatOptions, preferences);
 		}
 		else if (data?.type === 'organizeImports') {

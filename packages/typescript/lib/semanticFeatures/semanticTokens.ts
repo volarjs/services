@@ -1,13 +1,12 @@
 import type * as vscode from '@volar/language-service';
 import type * as ts from 'typescript';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { URI } from 'vscode-uri';
 import { safeCall } from '../shared';
 import type { SharedContext } from './types';
 
 export function register(ts: typeof import('typescript'), ctx: SharedContext) {
-	return (uri: URI, document: TextDocument, range: vscode.Range, legend: vscode.SemanticTokensLegend) => {
-		const fileName = ctx.uriToFileName(uri);
+	return (document: TextDocument, range: vscode.Range, legend: vscode.SemanticTokensLegend) => {
+		const fileName = ctx.getFileName(document);
 		const start = range ? document.offsetAt(range.start) : 0;
 		const length = range ? (document.offsetAt(range.end) - start) : document.getText().length;
 

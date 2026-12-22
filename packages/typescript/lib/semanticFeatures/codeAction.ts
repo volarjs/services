@@ -1,7 +1,6 @@
 import type * as vscode from '@volar/language-service';
 import type * as ts from 'typescript';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { URI } from 'vscode-uri';
 import { getFormatCodeSettings } from '../configs/getFormatCodeSettings';
 import { getUserPreferences } from '../configs/getUserPreferences';
 import { safeCall } from '../shared';
@@ -27,7 +26,9 @@ export interface RefactorData {
 	fileName: string;
 	refactorName: string;
 	actionName: string;
+	/** In the text of `version` of the document. */
 	range: { pos: number; end: number };
+	version: number;
 }
 
 export interface OrganizeImportsData {
@@ -71,7 +72,6 @@ export function register(ctx: SharedContext) {
 	}
 
 	return async (
-		uri: URI,
 		document: TextDocument,
 		range: vscode.Range,
 		context: vscode.CodeActionContext,
@@ -82,7 +82,7 @@ export function register(ctx: SharedContext) {
 			getUserPreferences(ctx, document),
 		]);
 
-		const fileName = ctx.uriToFileName(uri);
+		const fileName = ctx.getFileName(document);
 		const start = document.offsetAt(range.start);
 		const end = document.offsetAt(range.end);
 		let result: vscode.CodeAction[] = [];
@@ -334,6 +334,7 @@ export function register(ctx: SharedContext) {
 					type: 'refactor',
 					fileName,
 					range: { pos: start, end: end },
+					version: document.version,
 					refactorName: refactor.name,
 					actionName: action.name,
 				};

@@ -22,6 +22,15 @@ export function isJsonDocument(document: TextDocument) {
 		|| document.languageId === 'jsonc';
 }
 
+/** Thrown for a request about a text that TypeScript no longer has. `code` is `ContentModified` of LSP. */
+export class ContentModifiedError extends Error {
+	readonly code = -32801;
+
+	constructor(document: TextDocument) {
+		super(`${document.uri} was edited after the request.`);
+	}
+}
+
 export function safeCall<T>(cb: () => T) {
 	try {
 		return cb();

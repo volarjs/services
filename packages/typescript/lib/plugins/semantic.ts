@@ -29,7 +29,7 @@ import * as codeActions from '../semanticFeatures/codeAction';
 import * as codeActionResolve from '../semanticFeatures/codeActionResolve';
 import * as semanticTokens from '../semanticFeatures/semanticTokens';
 import type { SharedContext } from '../semanticFeatures/types';
-import { getConfigTitle, isJsonDocument, isTsDocument, safeCall } from '../shared';
+import { ContentModifiedError, getConfigTitle, isJsonDocument, isTsDocument, safeCall } from '../shared';
 import {
 	applyCompletionEntryDetails,
 	convertCallHierarchyIncomingCall,
@@ -212,6 +212,15 @@ export function create(
 					}
 					return uriConverter.asFileName(uri);
 				},
+				getFileName(document) {
+					const uri = URI.parse(document.uri);
+					const current = ctx.getTextDocument(uri);
+					// an edit elsewhere in the file leaves the text of an embedded document as it was
+					if (current !== document && current?.getText() !== document.getText()) {
+						throw new ContentModifiedError(document);
+					}
+					return ctx.uriToFileName(uri);
+				},
 				fileNameToUri(fileName) {
 					const extraServiceScript = getExtraServiceScript(fileName);
 					if (extraServiceScript) {
@@ -345,7 +354,7 @@ export function create(
 					}
 
 					const preferences = await getUserPreferences(ctx, document);
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const info = safeCall(() =>
 						ctx.languageService.getCompletionsAtPosition(fileName, offset, {
@@ -376,20 +385,17 @@ export function create(
 				},
 
 				async resolveCompletionItem(item, token) {
-					if (await isCancellationRequestedWhileSync(token)) {
-						return item;
-					}
 					const data: CompletionItemData | undefined = item.data;
-					if (!data) {
+					const document = data && ctx.getTextDocument(URI.parse(data.uri));
+					if (await isCancellationRequestedWhileSync(token) || !document) {
 						return item;
 					}
-					const { fileName, offset } = data;
-					const uri = URI.parse(data.uri);
-					const document = ctx.getTextDocument(uri)!;
 					const [formatOptions, preferences] = await Promise.all([
 						getFormatCodeSettings(ctx, document, formattingOptions),
 						getUserPreferences(ctx, document),
 					]);
+					const fileName = ctx.getFileName(document);
+					const { offset } = data;
 					const details = safeCall(() =>
 						ctx.languageService.getCompletionEntryDetails(
 							fileName,
@@ -503,7 +509,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const renameInfo = safeCall(() => ctx.languageService.getRenameInfo(fileName, offset, renameInfoOptions));
 					if (!renameInfo) {
@@ -526,27 +532,26 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const [formatOptions, preferences] = await Promise.all([
+						getFormatCodeSettings(ctx, document, formattingOptions),
+						getUserPreferences(ctx, document),
+					]);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const renameInfo = safeCall(() => ctx.languageService.getRenameInfo(fileName, offset, renameInfoOptions));
 					if (!renameInfo?.canRename) {
 						return;
 					}
 					if (renameInfo.fileToRename) {
-						const [formatOptions, preferences] = await Promise.all([
-							getFormatCodeSettings(ctx, document, formattingOptions),
-							getUserPreferences(ctx, document),
-						]);
 						return renameFile(renameInfo.fileToRename, newName, formatOptions, preferences);
 					}
 
-					const { providePrefixAndSuffixTextForRename } = await getUserPreferences(ctx, document);
 					const entries = ctx.languageService.findRenameLocations(
 						fileName,
 						offset,
 						false,
 						false,
-						providePrefixAndSuffixTextForRename,
+						preferences.providePrefixAndSuffixTextForRename,
 					);
 					if (!entries) {
 						return;
@@ -595,7 +600,7 @@ export function create(
 						return;
 					}
 
-					return getCodeActions(uri, document, range, context, formattingOptions);
+					return getCodeActions(document, range, context, formattingOptions);
 				},
 
 				async resolveCodeAction(codeAction, token) {
@@ -617,7 +622,7 @@ export function create(
 					}
 
 					const preferences = await getUserPreferences(ctx, document);
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const start = document.offsetAt(range.start);
 					const end = document.offsetAt(range.end);
 					const inlayHints = safeCall(() =>
@@ -642,7 +647,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const calls = safeCall(() => ctx.languageService.prepareCallHierarchy(fileName, offset));
 					if (!calls) {
@@ -653,12 +658,11 @@ export function create(
 				},
 
 				async provideCallHierarchyIncomingCalls(item, token) {
+					const document = ctx.getTextDocument(URI.parse(item.uri))!;
 					if (await isCancellationRequestedWhileSync(token)) {
 						return [];
 					}
-					const uri = URI.parse(item.uri);
-					const document = ctx.getTextDocument(uri)!;
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(item.selectionRange.start);
 					const calls = safeCall(() => ctx.languageService.provideCallHierarchyIncomingCalls(fileName, offset));
 					if (!calls) {
@@ -669,12 +673,11 @@ export function create(
 				},
 
 				async provideCallHierarchyOutgoingCalls(item, token) {
+					const document = ctx.getTextDocument(URI.parse(item.uri))!;
 					if (await isCancellationRequestedWhileSync(token)) {
 						return [];
 					}
-					const uri = URI.parse(item.uri);
-					const document = ctx.getTextDocument(uri)!;
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(item.selectionRange.start);
 					const calls = safeCall(() => ctx.languageService.provideCallHierarchyOutgoingCalls(fileName, offset));
 					if (!calls) {
@@ -695,7 +698,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const info = safeCall(() => ctx.languageService.getDefinitionAndBoundSpan(fileName, offset));
 					if (!info) {
@@ -715,7 +718,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const entries = safeCall(() => ctx.languageService.getTypeDefinitionAtPosition(fileName, offset));
 					if (!entries) {
@@ -742,7 +745,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const info = safeCall(() => ctx.languageService.getQuickInfoAtPosition(fileName, offset));
 					if (!info) {
@@ -762,7 +765,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const entries = safeCall(() => ctx.languageService.getImplementationAtPosition(fileName, offset));
 					if (!entries) {
@@ -782,7 +785,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const references = safeCall(() => ctx.languageService.findReferences(fileName, offset));
 					if (!references) {
@@ -817,7 +820,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const entries = safeCall(() => ctx.languageService.getFileReferences(fileName));
 					if (!entries) {
 						return [];
@@ -836,7 +839,7 @@ export function create(
 						return;
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const highlights = safeCall(() => ctx.languageService.getDocumentHighlights(fileName, offset, [fileName]));
 					if (!highlights) {
@@ -862,7 +865,7 @@ export function create(
 						return;
 					}
 
-					return getDocumentSemanticTokens(uri, document, range, legend);
+					return getDocumentSemanticTokens(document, range, legend);
 				},
 
 				async provideWorkspaceSymbols(query, token) {
@@ -931,7 +934,7 @@ export function create(
 						};
 					}
 
-					const fileName = ctx.uriToFileName(uri);
+					const fileName = ctx.getFileName(document);
 					const offset = document.offsetAt(position);
 					const helpItems = safeCall(() => ctx.languageService.getSignatureHelpItems(fileName, offset, options));
 					if (!helpItems) {
@@ -986,7 +989,7 @@ export function create(
 					return;
 				}
 
-				const fileName = ctx.uriToFileName(uri);
+				const fileName = ctx.getFileName(document);
 				const program = ctx.languageService.getProgram();
 				const sourceFile = program?.getSourceFile(fileName);
 				if (!program || !sourceFile) {
