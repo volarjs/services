@@ -41,9 +41,6 @@
 		"typescript": "<7"
 	},
 	"peerDependenciesMeta": {
-		"@volar/language-service": {
-			"optional": true
-		},
 		"typescript": {
 			"optional": true
 		}

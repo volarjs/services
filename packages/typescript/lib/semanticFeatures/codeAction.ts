@@ -346,7 +346,7 @@ export function register(ctx: SharedContext) {
 				}
 				else if (!codeAction.disabled) {
 					wranUnsupportResolve();
-					resolveRefactorCodeAction(ctx, codeAction, data, document, formatOptions, preferences);
+					resolveRefactorCodeAction(ctx, codeAction, data, formatOptions, preferences);
 				}
 				codeActions.push(codeAction);
 			}

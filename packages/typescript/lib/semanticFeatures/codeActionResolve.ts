@@ -1,6 +1,7 @@
 import type * as vscode from '@volar/language-service';
+import { transformWorkspaceEdit } from '@volar/language-service';
 import type * as ts from 'typescript';
-import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import { URI } from 'vscode-uri';
 import { getFormatCodeSettings } from '../configs/getFormatCodeSettings';
 import { getUserPreferences } from '../configs/getUserPreferences';
@@ -22,7 +23,7 @@ export function register(ctx: SharedContext) {
 			resolveFixAllCodeAction(ctx, codeAction, data, formatOptions, preferences);
 		}
 		else if (data?.type === 'refactor') {
-			resolveRefactorCodeAction(ctx, codeAction, data, document, formatOptions, preferences);
+			resolveRefactorCodeAction(ctx, codeAction, data, formatOptions, preferences);
 		}
 		else if (data?.type === 'organizeImports') {
 			resolveOrganizeImportsCodeAction(ctx, codeAction, data, formatOptions, preferences);
@@ -57,7 +58,6 @@ export function resolveRefactorCodeAction(
 	ctx: SharedContext,
 	codeAction: vscode.CodeAction,
 	data: RefactorData,
-	document: TextDocument,
 	formatOptions: ts.FormatCodeSettings,
 	preferences: ts.UserPreferences,
 ) {
@@ -75,12 +75,54 @@ export function resolveRefactorCodeAction(
 		return;
 	}
 	codeAction.edit = convertFileTextChanges(editInfo.edits, ctx.fileNameToUri, ctx.getTextDocument);
-	if (editInfo.renameLocation !== undefined && editInfo.renameFilename !== undefined) {
-		codeAction.command = ctx.commands.rename.create(
-			document.uri,
-			document.positionAt(editInfo.renameLocation),
-		);
+	codeAction.command = createRenameCommand(ctx, editInfo);
+}
+
+/** In an edit, the place where the rename starts. No code has this text. */
+const renameMark = '\0rename\0';
+
+/**
+ * The command that renames what a refactoring gave a name. The editor runs it after the edits, on the file of the user: the place is
+ * the one that a mark in the edits has once they went the way of the edits, through Volar and into that file.
+ */
+function createRenameCommand(ctx: SharedContext, { edits, renameFilename, renameLocation }: ts.RefactorEditInfo) {
+	if (renameFilename === undefined || renameLocation === undefined) {
+		return;
 	}
+	const marked = edits.map(edit =>
+		edit.fileName === renameFilename
+			? { ...edit, textChanges: markPlace(edit.textChanges, renameLocation) }
+			: edit
+	);
+	const edit = transformWorkspaceEdit(
+		convertFileTextChanges(marked, ctx.fileNameToUri, ctx.getTextDocument),
+		ctx,
+		'codeAction',
+	);
+	for (const change of edit?.documentChanges ?? []) {
+		if ('edits' in change && change.edits.some(edit => 'newText' in edit && edit.newText.includes(renameMark))) {
+			const { uri } = change.textDocument;
+			const document = ctx.getTextDocument(URI.parse(uri))!;
+			const text = TextDocument.applyEdits(document, change.edits as vscode.TextEdit[]);
+			const place = text.indexOf(renameMark);
+			return ctx.commands.rename.create(uri, TextDocument.create(uri, '', 0, text).positionAt(place));
+		}
+	}
+}
+
+/** `changes` with the mark at `location`, which counts in the text after them. It is in the text of one of them: they add the name. */
+function markPlace(changes: readonly ts.TextChange[], location: number) {
+	let delta = 0;
+	return changes.map(({ span, newText }) => {
+		const place = location - span.start - delta;
+		delta += newText.length - span.length;
+		return {
+			span,
+			newText: place >= 0 && place < newText.length
+				? newText.slice(0, place) + renameMark + newText.slice(place)
+				: newText,
+		};
+	});
 }
 
 export function resolveOrganizeImportsCodeAction(
