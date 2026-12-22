@@ -1,5 +1,5 @@
 import type { FoldingRangeKind } from '@volar/language-service';
-import type { Node } from 'muggle-pug' with { 'resolution-mode': 'import' };
+import type { Block, Conditional, Node } from 'muggle-pug' with { 'resolution-mode': 'import' };
 import type * as html from 'vscode-html-languageservice';
 import type { PugDocument } from '../pugDocument';
 
@@ -9,30 +9,64 @@ export function register() {
 		const docEndPos = pugDoc.pugTextDocument.positionAt(pugDoc.pugTextDocument.getText().length);
 
 		if (pugDoc.ast) {
-			visitNode(pugDoc.ast, findMinimalEndLine(docEndPos.line));
+			visitNodes(pugDoc.ast.nodes, findMinimalEndLine(docEndPos.line));
 		}
 
 		return result;
 
+		// Pug nests by indentation: a node goes on to the next one beside it. Lines are zero based.
+		function visitNodes(nodes: Node[], endLine: number) {
+			for (let i = 0; i < nodes.length; i++) {
+				const next = i + 1 < nodes.length ? nodes[i + 1] : undefined;
+				visitNode(nodes[i], next ? findMinimalEndLine(next.line - 2) : endLine);
+			}
+		}
 		function visitNode(node: Node, endLine: number) {
 			if (node.type === 'Block') {
-				for (let i = 0; i < node.nodes.length; i++) {
-					const child = node.nodes[i];
-					const next = i + 1 < node.nodes.length ? node.nodes[i + 1] : undefined;
-					visitNode(child, next ? findMinimalEndLine(next.line - 2) : endLine);
-				}
+				visitNodes(node.nodes, endLine);
+				return;
 			}
-			else if (node.type === 'Tag' || node.type === 'BlockComment') {
-				const nodeLine = node.line - 1; // one base to zero base
-				if (nodeLine !== endLine) {
-					result.push({
-						startLine: nodeLine,
-						endLine,
-						kind: node.type === 'BlockComment' ? 'comment' satisfies typeof FoldingRangeKind.Comment : undefined,
-					});
-				}
-				visitNode(node.block, endLine);
+			// the lines of a text are the content of what it is in
+			if (node.type === 'Text') {
+				return;
 			}
+			const startLine = node.line - 1;
+			const alternate = 'alternate' in node ? node.alternate : undefined;
+			const alternateLine = alternate ? getAlternateLine(alternate) : undefined;
+			const ownEndLine = alternateLine === undefined ? endLine : findMinimalEndLine(alternateLine - 1);
+			addRange(startLine, ownEndLine, node.type === 'BlockComment' ? 'comment' : undefined);
+
+			if (node.type === 'NamedBlock') {
+				visitNodes(node.nodes, ownEndLine);
+			}
+			else if (node.type === 'Conditional') {
+				visitNode(node.consequent, ownEndLine);
+			}
+			else if ('block' in node && node.block) {
+				visitNode(node.block, ownEndLine);
+			}
+
+			if (alternate?.type === 'Block') {
+				addRange(alternateLine!, endLine);
+			}
+			if (alternate) {
+				visitNode(alternate, endLine);
+			}
+		}
+		function addRange(
+			startLine: number,
+			endLine: number,
+			kind?: typeof FoldingRangeKind.Comment,
+		) {
+			if (startLine < endLine) {
+				result.push({ startLine, endLine, kind });
+			}
+		}
+		/** The line of `else if` or `else`. The AST has no place of an `else`: it is the last line with text before its block. */
+		function getAlternateLine(alternate: Conditional | Block) {
+			return alternate.type === 'Conditional'
+				? alternate.line - 1
+				: findMinimalEndLine((alternate.nodes[0] ?? alternate).line - 2);
 		}
 		function findMinimalEndLine(endLine: number) {
 			while (endLine > 0 && getLineText(endLine).trim() === '') {
