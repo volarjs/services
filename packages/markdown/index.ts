@@ -12,7 +12,7 @@ import {
 	type SourceScript,
 } from '@volar/language-service';
 import { Emitter } from 'vscode-jsonrpc';
-import type { TextDocument } from 'vscode-languageserver-textdocument';
+import { TextDocument } from 'vscode-languageserver-textdocument';
 import type {
 	DiagnosticOptions,
 	ILogger,
@@ -115,10 +115,10 @@ export function create({
 				workspace: workspace.workspace,
 			});
 			const firedDocumentChanges = new Map<string, number>();
-			const fsSourceScripts = new Map<string, SourceScript<URI> | undefined>();
+			const fsDocuments = new Map<string, Promise<TextDocument | undefined>>();
 			const fileWatcher = context.env.onDidChangeWatchedFiles?.(event => {
 				for (const change of event.changes) {
-					fsSourceScripts.delete(change.uri);
+					fsDocuments.delete(change.uri);
 				}
 			});
 			const codeActionDocuments = new Map<string, WeakRef<TextDocument>>();
@@ -350,18 +350,10 @@ export function create({
 						const decoded = context.decodeEmbeddedDocumentUri(resource);
 						if (decoded) {
 							const [sourceUri] = decoded;
-							const root = context.language.scripts.get(sourceUri)?.generated?.root;
-							const children: { uri: URI }[] = [];
-							if (root) {
-								for (const virtualCode of forEachEmbeddedCode(root)) {
-									if (matchDocument(documentSelector, virtualCode)) {
-										children.push({ uri: context.encodeEmbeddedDocumentUri(sourceUri, virtualCode.id) });
-									}
-								}
-							}
 							return {
 								uri: sourceUri,
-								children,
+								children: getEmbeddedMarkdownDocuments(context.getScript(sourceUri))
+									.map(document => ({ uri: URI.parse(document.uri) })),
 							};
 						}
 					},
@@ -429,43 +421,24 @@ export function create({
 						}
 						else if (fileExtensions.some(ext => fileName.endsWith('.' + ext))) {
 							const fileUri = Utils.joinPath(folder, fileName);
-							let sourceScript = context.language.scripts.get(fileUri);
-							if (!sourceScript) {
-								if (!fsSourceScripts.has(fileUri.toString())) {
-									fsSourceScripts.set(fileUri.toString(), undefined);
-									const fileContent = await fs?.readFile(fileUri);
-									if (fileContent !== undefined) {
-										fsSourceScripts.set(
-											fileUri.toString(),
-											context.language.scripts.set(fileUri, {
-												getText(start, end) {
-													return fileContent.substring(start, end);
-												},
-												getLength() {
-													return fileContent.length;
-												},
-												getChangeRange() {
-													return undefined;
-												},
-											}),
-										);
-										context.language.scripts.delete(fileUri);
-									}
-								}
-								sourceScript = fsSourceScripts.get(fileUri.toString());
+							const script = context.getScript(fileUri);
+							if (script?.generated) {
+								docs.push(...getEmbeddedMarkdownDocuments(script));
 							}
-							if (sourceScript?.generated) {
-								for (const virtualCode of forEachEmbeddedCode(sourceScript.generated.root)) {
-									if (matchDocument(documentSelector, virtualCode)) {
-										const uri = context.encodeEmbeddedDocumentUri(sourceScript.id, virtualCode.id);
-										const doc = context.documents.get(uri, virtualCode.languageId, virtualCode.snapshot);
-										docs.push(doc);
-									}
+							else if (script && script.languageId !== 'plaintext') {
+								const doc = context.documents.get(script.id, script.languageId, script.snapshot);
+								if (matchDocument(documentSelector, doc)) {
+									docs.push(doc);
 								}
 							}
-							else if (sourceScript) {
-								const doc = context.documents.get(sourceScript.id, sourceScript.languageId, sourceScript.snapshot);
-								if (doc && matchDocument(documentSelector, doc)) {
+							else {
+								let document = fsDocuments.get(fileUri.toString());
+								if (!document) {
+									document = readMarkdownDocument(fileUri);
+									fsDocuments.set(fileUri.toString(), document);
+								}
+								const doc = await document;
+								if (doc) {
 									docs.push(doc);
 								}
 							}
@@ -476,20 +449,34 @@ export function create({
 			}
 
 			function getTextDocument(uri: URI) {
-				const decoded = context.decodeEmbeddedDocumentUri(uri);
-				if (decoded) {
-					const sourceScript = context.language.scripts.get(decoded[0]);
-					const virtualCode = sourceScript?.generated?.embeddedCodes.get(decoded[1]);
-					if (virtualCode) {
-						return context.documents.get(uri, virtualCode.languageId, virtualCode.snapshot);
-					}
+				const embedded = context.getEmbeddedDocument(uri);
+				if (embedded) {
+					return embedded.document;
 				}
-				else {
-					const sourceScript = context.language.scripts.get(uri);
-					if (sourceScript) {
-						return context.documents.get(uri, sourceScript.languageId, sourceScript.snapshot);
-					}
+				const script = context.getScript(uri);
+				if (script) {
+					return context.documents.get(uri, script.languageId, script.snapshot);
 				}
+			}
+
+			function getEmbeddedMarkdownDocuments(script: SourceScript<URI> | undefined) {
+				return script?.generated
+					? [...forEachEmbeddedCode(script.generated.root)]
+						.filter(code => matchDocument(documentSelector, code))
+						.map(code =>
+							context.documents.get(
+								context.encodeEmbeddedDocumentUri(script.id, code.id),
+								code.languageId,
+								code.snapshot,
+							)
+						)
+					: [];
+			}
+
+			/** A file that is not open, and that no language plugin takes: its extension says that it is Markdown. */
+			async function readMarkdownDocument(uri: URI) {
+				const text = await context.env.fs?.readFile(uri);
+				return text === undefined ? undefined : TextDocument.create(uri.toString(), 'markdown', 0, text);
 			}
 		},
 	};

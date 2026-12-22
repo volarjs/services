@@ -21,8 +21,8 @@ importers:
         specifier: latest
         version: 8.56.1(@typescript-eslint/parser@8.56.1(eslint@9.27.0)(typescript@5.9.3))(eslint@9.27.0)(typescript@5.9.3)
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       dprint:
         specifier: latest
         version: 0.52.0
@@ -36,8 +36,8 @@ importers:
   packages/css:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       vscode-css-languageservice:
         specifier: ^6.3.0
         version: 6.3.10
@@ -61,8 +61,8 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       '@vscode/emmet-helper':
         specifier: ^2.9.3
         version: 2.11.0
@@ -77,8 +77,8 @@ importers:
   packages/html:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       vscode-html-languageservice:
         specifier: ^5.3.0
         version: 5.6.2
@@ -96,8 +96,8 @@ importers:
   packages/json:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       vscode-json-languageservice:
         specifier: ^5.4.0
         version: 5.7.2
@@ -112,14 +112,17 @@ importers:
   packages/markdown:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       markdown-it:
         specifier: ^14.1.0
         version: 14.1.1
       vscode-jsonrpc:
         specifier: ^8.2.1
         version: 8.2.1
+      vscode-languageserver-textdocument:
+        specifier: ^1.0.11
+        version: 1.0.12
       vscode-markdown-languageservice:
         specifier: ~0.5.0-alpha.6
         version: 0.5.0-alpha.11
@@ -130,15 +133,12 @@ importers:
       '@types/markdown-it':
         specifier: ^14.1.1
         version: 14.1.2
-      vscode-languageserver-textdocument:
-        specifier: ^1.0.11
-        version: 1.0.12
 
   packages/prettier:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       vscode-uri:
         specifier: ^3.0.8
         version: 3.1.0
@@ -156,14 +156,14 @@ importers:
         specifier: ^0.10.0
         version: 0.10.0
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
 
   packages/pug:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       '@vue/language-plugin-pug':
         specifier: ~3.2.2
         version: 3.2.5
@@ -187,8 +187,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
     devDependencies:
       '@types/node':
         specifier: latest
@@ -197,8 +197,8 @@ importers:
   packages/sass-formatter:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       sass-formatter:
         specifier: ^0.7.9
         version: 0.7.9
@@ -206,8 +206,8 @@ importers:
   packages/typescript:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1
@@ -237,14 +237,14 @@ importers:
         specifier: latest
         version: 7.7.1
       '@volar/typescript':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
 
   packages/typescript-twoslash-queries:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       typescript:
         specifier: <7
         version: 5.9.3
@@ -259,8 +259,8 @@ importers:
   packages/yaml:
     dependencies:
       '@volar/language-service':
-        specifier: ~2.4.0
-        version: 2.4.28
+        specifier: ~2.5.0-alpha.0
+        version: 2.5.0-alpha.0(typescript@5.9.3)
       vscode-uri:
         specifier: ^3.0.8
         version: 3.1.0
@@ -913,17 +913,36 @@ packages:
   '@volar/language-core@2.4.28':
     resolution: {integrity: sha512-w4qhIJ8ZSitgLAkVay6AbcnC7gP3glYM3fYwKV3srj8m494E3xtrCv6E+bWviiK/8hs6e6t1ij1s2Endql7vzQ==}
 
+  '@volar/language-core@2.5.0-alpha.0':
+    resolution: {integrity: sha512-z/qCzrJTc6RaA/pbIKwGUP81xlqBmkhZk5EtSHarPZniFecvWREhMXgFOklKqsOGl94IfG9vYpWmf92geMcrrQ==}
+
   '@volar/language-hub@0.0.1':
     resolution: {integrity: sha512-2eOUnlMKTyjtlXIVd+6pfAtcuVugxCOgpNgcLWmlPuncQTG5C1E5mTDL/PUMw7aEnLySUOtMTIp8lT3vk/7w6Q==}
 
-  '@volar/language-service@2.4.28':
-    resolution: {integrity: sha512-Rh/wYCZJrI5vCwMk9xyw/Z+MsWxlJY1rmMZPsxUoJKfzIRjS/NF1NmnuEcrMbEVGja00aVpCsInJfixQTMdvLw==}
+  '@volar/language-service@2.5.0-alpha.0':
+    resolution: {integrity: sha512-/Z/FtFkgbnRiod6MEB7/YRA6zHwsKj0iogaE86AUJrNZBhhuQwvZAa6mJnsDPWNpZjYEqGG8/aAwA/8WIGQNNg==}
+    peerDependencies:
+      typescript: <7
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   '@volar/source-map@2.4.28':
     resolution: {integrity: sha512-yX2BDBqJkRXfKw8my8VarTyjv48QwxdJtvRgUpNE5erCsgEUdI2DsLbpa+rOQVAJYshY99szEcRDmyHbF10ggQ==}
 
+  '@volar/source-map@2.5.0-alpha.0':
+    resolution: {integrity: sha512-BGn7JQRDB/KkB4Nlg7k1Cl1BUgQnL7iRyg/dsq6D9L3e54EjZrNp7UZ6ZQxpKpxj1T3E6hfzK67e72F+HrRMSQ==}
+
   '@volar/typescript@2.4.28':
     resolution: {integrity: sha512-Ja6yvWrbis2QtN4ClAKreeUZPVYMARDYZl9LMEv1iQ1QdepB6wn0jTRxA9MftYmYa4DQ4k/DaSZpFPUfxl8giw==}
+
+  '@volar/typescript@2.5.0-alpha.0':
+    resolution: {integrity: sha512-Mrb2dE2sM4kJ4IKiXLeHlS7tyWSh8VPgOUZeZ3mYOKysC4oLOuun13nyviPPrRVl9yAhjI0f56OkjFW9RdoTNA==}
+    peerDependencies:
+      typescript: <7
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   '@vscode/emmet-helper@2.11.0':
     resolution: {integrity: sha512-QLxjQR3imPZPQltfbWRnHU6JecWTF1QSWhx3GAKQpslx7y3Dp6sIIXhKjiUJ/BR9FX8PVthjr9PD6pNwOJfAzw==}
@@ -1292,6 +1311,7 @@ packages:
   eslint@9.27.0:
     resolution: {integrity: sha512-ixRawFQuMB9DZ7fjU3iGGganFDp3+45bPOdaRurcFHSXO1e/sYwUX/FtQZpLZJR6SjMoJH8hR2pPEAfDyCoU2Q==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -1904,10 +1924,6 @@ packages:
   picomatch@2.3.1:
     resolution: {integrity: sha512-JU3teHTNjmE2VCGFzuY8EXzCDVwEqB2a8fsIvwaStHhAWJEeVd1o1QD80CU6+ZdEXXSLbSsuLwJjkCBWqRQUVA==}
     engines: {node: '>=8.6'}
-
-  picomatch@4.0.3:
-    resolution: {integrity: sha512-5gTmgEY/sqK6gFXLIsQNH19lWb4ebPDLA4SdLP7dsWkIXHWlG66oPuVvXSGFPppYZz8ZDZq0dYYrbHfBCVUb1Q==}
-    engines: {node: '>=12'}
 
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
@@ -3139,22 +3155,39 @@ snapshots:
     dependencies:
       '@volar/source-map': 2.4.28
 
+  '@volar/language-core@2.5.0-alpha.0':
+    dependencies:
+      '@volar/source-map': 2.5.0-alpha.0
+
   '@volar/language-hub@0.0.1': {}
 
-  '@volar/language-service@2.4.28':
+  '@volar/language-service@2.5.0-alpha.0(typescript@5.9.3)':
     dependencies:
-      '@volar/language-core': 2.4.28
+      '@volar/language-core': 2.5.0-alpha.0
       vscode-languageserver-protocol: 3.17.5
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
+    optionalDependencies:
+      typescript: 5.9.3
 
   '@volar/source-map@2.4.28': {}
+
+  '@volar/source-map@2.5.0-alpha.0': {}
 
   '@volar/typescript@2.4.28':
     dependencies:
       '@volar/language-core': 2.4.28
       path-browserify: 1.0.1
       vscode-uri: 3.1.0
+
+  '@volar/typescript@2.5.0-alpha.0(typescript@5.9.3)':
+    dependencies:
+      '@volar/language-core': 2.5.0-alpha.0
+      '@volar/language-service': 2.5.0-alpha.0(typescript@5.9.3)
+      path-browserify: 1.0.1
+      vscode-uri: 3.1.0
+    optionalDependencies:
+      typescript: 5.9.3
 
   '@vscode/emmet-helper@2.11.0':
     dependencies:
@@ -3627,9 +3660,9 @@ snapshots:
     dependencies:
       format: 0.2.2
 
-  fdir@6.5.0(picomatch@4.0.3):
+  fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
-      picomatch: 4.0.3
+      picomatch: 4.0.7
 
   file-entry-cache@8.0.0:
     dependencies:
@@ -4132,8 +4165,6 @@ snapshots:
 
   picomatch@2.3.1: {}
 
-  picomatch@4.0.3: {}
-
   picomatch@4.0.7: {}
 
   pify@3.0.0: {}
@@ -4425,8 +4456,8 @@ snapshots:
 
   tinyglobby@0.2.15:
     dependencies:
-      fdir: 6.5.0(picomatch@4.0.3)
-      picomatch: 4.0.3
+      fdir: 6.5.0(picomatch@4.0.7)
+      picomatch: 4.0.7
 
   tinyrainbow@3.0.3: {}
 
@@ -4644,8 +4675,8 @@ snapshots:
   vite@7.3.1(@types/node@25.3.2)(yaml@2.8.3):
     dependencies:
       esbuild: 0.27.3
-      fdir: 6.5.0(picomatch@4.0.3)
-      picomatch: 4.0.3
+      fdir: 6.5.0(picomatch@4.0.7)
+      picomatch: 4.0.7
       postcss: 8.5.6
       rollup: 4.59.0
       tinyglobby: 0.2.15
@@ -4668,7 +4699,7 @@ snapshots:
       magic-string: 0.30.21
       obug: 2.1.1
       pathe: 2.0.3
-      picomatch: 4.0.3
+      picomatch: 4.0.7
       std-env: 3.10.0
       tinybench: 2.9.0
       tinyexec: 1.0.2

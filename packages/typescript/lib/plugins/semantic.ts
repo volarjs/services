@@ -215,12 +215,12 @@ export function create(
 				fileNameToUri(fileName) {
 					const extraServiceScript = getExtraServiceScript(fileName);
 					if (extraServiceScript) {
-						const sourceScript = context.language.scripts.fromVirtualCode(extraServiceScript.code);
-						return context.encodeEmbeddedDocumentUri(sourceScript.id, extraServiceScript.code.id);
+						const sourceUri = uriConverter.asUri(extraServiceScript.sourceScript.fileName);
+						return context.encodeEmbeddedDocumentUri(sourceUri, extraServiceScript.code.id);
 					}
 
 					const uri = uriConverter.asUri(fileName);
-					const sourceScript = context.language.scripts.get(uri);
+					const sourceScript = context.getScript(uri);
 					const serviceScript = sourceScript?.generated?.languagePlugin.typescript?.getServiceScript(
 						sourceScript.generated.root,
 					);
@@ -231,19 +231,13 @@ export function create(
 					return uri;
 				},
 				getTextDocument(uri) {
-					const decoded = context.decodeEmbeddedDocumentUri(uri);
-					if (decoded) {
-						const sourceScript = context.language.scripts.get(decoded[0]);
-						const virtualCode = sourceScript?.generated?.embeddedCodes.get(decoded[1]);
-						if (virtualCode) {
-							return context.documents.get(uri, virtualCode.languageId, virtualCode.snapshot);
-						}
+					const embedded = context.getEmbeddedDocument(uri);
+					if (embedded) {
+						return embedded.document;
 					}
-					else {
-						const sourceFile = context.language.scripts.get(uri);
-						if (sourceFile) {
-							return context.documents.get(uri, sourceFile.languageId, sourceFile.snapshot);
-						}
+					const sourceScript = context.getScript(uri);
+					if (sourceScript) {
+						return context.documents.get(uri, sourceScript.languageId, sourceScript.snapshot);
 					}
 				},
 			};
@@ -297,7 +291,7 @@ export function create(
 						const maybeEmbeddedUri = ctx.fileNameToUri(fileName);
 						const decoded = context.decodeEmbeddedDocumentUri(maybeEmbeddedUri);
 						const uri = decoded ? decoded[0] : maybeEmbeddedUri;
-						const sourceScript = context.language.scripts.get(uri);
+						const sourceScript = context.getScript(uri);
 						if (sourceScript?.generated) {
 							const tsCode = sourceScript.generated.languagePlugin.typescript?.getServiceScript(
 								sourceScript.generated.root,
@@ -1077,20 +1071,18 @@ export function create(
 				fileName: string;
 				code: VirtualCode;
 			} | undefined {
-				const decoded = context.decodeEmbeddedDocumentUri(uri);
-				const sourceScript = decoded && context.language.scripts.get(decoded[0]);
-				const virtualCode = decoded && sourceScript?.generated?.embeddedCodes.get(decoded[1]);
-				if (virtualCode && sourceScript?.generated?.languagePlugin.typescript) {
-					const { getServiceScript, getExtraServiceScripts } = sourceScript.generated.languagePlugin.typescript;
-					const sourceFileName = uriConverter.asFileName(sourceScript.id);
-					if (getServiceScript(sourceScript.generated.root)?.code === virtualCode) {
-						return {
-							fileName: sourceFileName,
-							code: virtualCode,
-						};
+				const embedded = context.getEmbeddedDocument(uri);
+				if (!embedded) {
+					return;
+				}
+				const { script: { fileName, generated }, code } = embedded;
+				if (generated?.languagePlugin.typescript) {
+					const { getServiceScript, getExtraServiceScripts } = generated.languagePlugin.typescript;
+					if (getServiceScript(generated.root)?.code === code) {
+						return { fileName, code };
 					}
-					for (const extraScript of getExtraServiceScripts?.(sourceFileName, sourceScript.generated.root) ?? []) {
-						if (extraScript.code === virtualCode) {
+					for (const extraScript of getExtraServiceScripts?.(fileName, generated.root) ?? []) {
+						if (extraScript.code === code) {
 							return extraScript;
 						}
 					}

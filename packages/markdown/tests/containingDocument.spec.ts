@@ -1,7 +1,7 @@
 import {
 	type CodeInformation,
-	createLanguage,
 	createLanguageService,
+	createScriptReader,
 	type LanguagePlugin,
 	type VirtualCode,
 } from '@volar/language-service';
@@ -21,16 +21,9 @@ const allFeatures: CodeInformation = {
 /**
  * A host language whose files embed Markdown blocks between `---md` and `---` lines.
  */
-const hostPlugin: LanguagePlugin<URI> = {
-	getLanguageId(uri) {
-		if (uri.path.endsWith('.host')) {
-			return 'host';
-		}
-	},
-	createVirtualCode(_uri, languageId, snapshot) {
-		if (languageId !== 'host') {
-			return;
-		}
+const hostPlugin: LanguagePlugin = {
+	languages: { host: ['.host'] },
+	createVirtualCode(_fileName, _languageId, snapshot) {
 		const text = snapshot.getText(0, snapshot.getLength());
 		const embeddedCodes: VirtualCode[] = [];
 		const blockRe = /---md\n([\s\S]*?)---/g;
@@ -66,16 +59,30 @@ const hostPlugin: LanguagePlugin<URI> = {
 
 function setup(text: string) {
 	const uri = URI.parse('file:///workspace/test.host');
-	const language = createLanguage<URI>([hostPlugin], new Map(), id => {
-		if (id.toString() === uri.toString()) {
-			language.scripts.set(id, {
-				getText: (start, end) => text.slice(start, end),
-				getLength: () => text.length,
-				getChangeRange: () => undefined,
-			});
-		}
-	});
-	const service = createLanguageService(language, [create()], { workspaceFolders: [] }, {});
+	const snapshot = {
+		getText: (start: number, end: number) => text.slice(start, end),
+		getLength: () => text.length,
+		getChangeRange: () => undefined,
+	};
+	const getScript = createScriptReader<URI>(
+		[hostPlugin],
+		id => id.toString() === uri.toString() ? { id, fileName: id.path, snapshot } : undefined,
+		URI.file,
+		new Map(),
+	);
+	const service = createLanguageService(
+		getScript,
+		[create()],
+		{
+			workspaceFolders: [URI.parse('file:///workspace')],
+			fs: {
+				stat: () => undefined,
+				readDirectory: () => [['other.md', 1]],
+				readFile: () => '# On Disk\n',
+			},
+		},
+		{},
+	);
 	return { service, uri };
 }
 
@@ -101,4 +108,12 @@ test('same-file anchor completions include headers of every Markdown block of th
 	const labels = await anchorCompletions(text);
 	expect(labels).toContain('#first');
 	expect(labels).toContain('#second');
+});
+
+test('headers of a Markdown file that is not open are symbols of the workspace', async () => {
+	const { service } = setup('host');
+	const symbols = await service.getWorkspaceSymbols('');
+	expect(symbols.map(({ name, location }) => [name, location.uri])).toEqual([
+		['# On Disk', 'file:///workspace/other.md'],
+	]);
 });

@@ -26,15 +26,15 @@
 	"dependencies": {
 		"markdown-it": "^14.1.0",
 		"vscode-jsonrpc": "^8.2.1",
+		"vscode-languageserver-textdocument": "^1.0.11",
 		"vscode-markdown-languageservice": "~0.5.0-alpha.6",
 		"vscode-uri": "^3.0.8"
 	},
 	"devDependencies": {
-		"@types/markdown-it": "^14.1.1",
-		"vscode-languageserver-textdocument": "^1.0.11"
+		"@types/markdown-it": "^14.1.1"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~2.4.0"
+		"@volar/language-service": "~2.5.0-alpha.0"
 	},
 	"peerDependenciesMeta": {
 		"@volar/language-service": {
