@@ -351,7 +351,7 @@ export function create({
 							const [sourceUri] = decoded;
 							return {
 								uri: sourceUri,
-								children: getEmbeddedMarkdownDocuments(context.getScript(sourceUri))
+								children: getMarkdownDocuments(context.getScript(sourceUri))
 									.map(({ uri }) => ({ uri: URI.parse(uri) })),
 							};
 						}
@@ -421,13 +421,8 @@ export function create({
 						else if (fileExtensions.some(ext => fileName.endsWith('.' + ext))) {
 							const fileUri = Utils.joinPath(folder, fileName);
 							const script = context.getScript(fileUri);
-							if (script?.generated) {
-								docs.push(...getEmbeddedMarkdownDocuments(script));
-							}
-							else if (script) {
-								if (matchDocument(documentSelector, script.document)) {
-									docs.push(script.document);
-								}
+							if (script) {
+								docs.push(...getMarkdownDocuments(script));
 							}
 							else {
 								let document = fsDocuments.get(fileUri.toString());
@@ -447,11 +442,12 @@ export function create({
 			}
 
 			function getTextDocument(uri: URI) {
-				return (context.getEmbeddedDocument(uri) ?? context.getScript(uri))?.document;
+				return context.getEmbeddedDocument(uri)?.document;
 			}
 
-			function getEmbeddedMarkdownDocuments(script: SourceScript | undefined) {
-				return [...script?.generated?.embeddedDocuments.values() ?? []]
+			/** The file itself, if it is Markdown, and the Markdown in it. */
+			function getMarkdownDocuments(script: SourceScript | undefined) {
+				return [...script?.documents.values() ?? []]
 					.map(({ document }) => document)
 					.filter(document => matchDocument(documentSelector, document));
 			}

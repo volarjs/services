@@ -28,13 +28,7 @@ const hostPlugin: LanguagePlugin = {
 				}],
 			});
 		}
-		return {
-			id: 'root',
-			languageId: 'host',
-			text,
-			mappings: [],
-			embeddedCodes,
-		};
+		return { embeddedCodes };
 	},
 };
 
