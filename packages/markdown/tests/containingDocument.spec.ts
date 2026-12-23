@@ -34,11 +34,7 @@ const hostPlugin: LanguagePlugin = {
 			embeddedCodes.push({
 				id: 'md' + embeddedCodes.length,
 				languageId: 'markdown',
-				snapshot: {
-					getText: (start, end) => content.slice(start, end),
-					getLength: () => content.length,
-					getChangeRange: () => undefined,
-				},
+				text: content,
 				mappings: [{
 					sourceOffsets: [offset],
 					generatedOffsets: [0],
@@ -50,7 +46,7 @@ const hostPlugin: LanguagePlugin = {
 		return {
 			id: 'root',
 			languageId: 'host',
-			snapshot,
+			text,
 			mappings: [],
 			embeddedCodes,
 		};
