@@ -12,32 +12,30 @@ import { createSyntaxOnlyService } from '../syntaxOnlyService';
 import { convertNavTree, convertOutliningSpan, convertSelectionRange, convertTextChange } from '../utils/lspConverters';
 
 const snapshots = new WeakMap<TextDocument, [number, ts.IScriptSnapshot]>();
-
-let created: ReturnType<typeof createSyntaxOnlyService> | undefined;
+/** One for each kind of script: TypeScript keeps the kind that a file had first, also when its language changes. */
+const services = new Map<ts.ScriptKind, ReturnType<typeof createSyntaxOnlyService>>();
 
 export function getLanguageServiceByDocument(ts: typeof import('typescript'), document: TextDocument) {
-	if (!created) {
-		created = createSyntaxOnlyService(ts, true);
+	const kind = document.languageId === 'javascript'
+		? ts.ScriptKind.JS
+		: document.languageId === 'javascriptreact'
+		? ts.ScriptKind.JSX
+		: document.languageId === 'typescriptreact'
+		? ts.ScriptKind.TSX
+		: ts.ScriptKind.TS;
+	let service = services.get(kind);
+	if (!service) {
+		services.set(kind, service = createSyntaxOnlyService(ts, true));
 	}
 	let cache = snapshots.get(document);
 	if (!cache || cache[0] !== document.version) {
-		const snapshot = ts.ScriptSnapshot.fromString(document.getText());
-		cache = [document.version, snapshot];
+		cache = [document.version, ts.ScriptSnapshot.fromString(document.getText())];
 		snapshots.set(document, cache);
-		created.updateFile(
-			document.uri,
-			cache[1],
-			document.languageId === 'javascript'
-				? ts.ScriptKind.JS
-				: document.languageId === 'javascriptreact'
-				? ts.ScriptKind.JSX
-				: document.languageId === 'typescriptreact'
-				? ts.ScriptKind.TSX
-				: ts.ScriptKind.TS,
-		);
 	}
+	// also for a document that was read before: the file has the text of the last one with this URI
+	service.updateFile(document.uri, cache[1], kind);
 	return {
-		languageService: created.languageService,
+		languageService: service.languageService,
 		fileName: document.uri,
 	};
 }
