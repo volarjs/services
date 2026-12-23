@@ -1,10 +1,4 @@
-import {
-	createLanguageService,
-	createScriptReader,
-	createUriMap,
-	type LanguageServiceEnvironment,
-} from '@volar/language-service';
-import * as ts from 'typescript';
+import { createLanguageService } from '@volar/language-service';
 import { expect, test } from 'vitest';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { URI } from 'vscode-uri';
@@ -18,19 +12,13 @@ other: *base
 
 function setup() {
 	const uri = URI.parse('file:///workspace/config.yaml');
-	const snapshot = ts.ScriptSnapshot.fromString(text);
-	const env: LanguageServiceEnvironment = { workspaceFolders: [URI.parse('file:///workspace')] };
-	const getScript = createScriptReader<URI>(
-		[],
-		id => ({ id, fileName: id.path, snapshot, languageId: 'yaml' }),
-		URI.file,
-		createUriMap(),
+	const document = TextDocument.create(uri.toString(), 'yaml', 0, text);
+	const service = createLanguageService(
+		{ getDocument: () => document, getLanguagePlugin: () => undefined },
+		[create()],
+		{ workspaceFolders: [URI.parse('file:///workspace')] },
 	);
-	return {
-		uri,
-		document: TextDocument.create(uri.toString(), 'yaml', 0, text),
-		service: createLanguageService(getScript, [create()], env, {}),
-	};
+	return { uri, document, service };
 }
 
 test('an anchor is renamed with its aliases', async () => {
