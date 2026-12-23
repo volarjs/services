@@ -1,4 +1,5 @@
 import type * as vscode from '@volar/language-service';
+import * as path from 'path-browserify';
 import type * as ts from 'typescript';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { URI } from 'vscode-uri';
@@ -61,14 +62,16 @@ export function resolveRefactorCodeAction(
 	formatOptions: ts.FormatCodeSettings,
 	preferences: ts.UserPreferences,
 ) {
+	const newFile = data.refactorName === 'Move to a new file' ? getNewFileName(ctx, data, document) : undefined;
 	const editInfo = safeCall(() =>
 		ctx.languageService.getEditsForRefactor(
 			data.fileName,
 			formatOptions,
 			data.range,
-			data.refactorName,
-			data.actionName,
+			newFile ? 'Move to file' : data.refactorName,
+			newFile ? 'Move to file' : data.actionName,
 			preferences,
+			newFile ? { targetFile: newFile } : undefined,
 		)
 	);
 	if (!editInfo) {
@@ -80,6 +83,35 @@ export function resolveRefactorCodeAction(
 			document.uri,
 			document.positionAt(editInfo.renameLocation),
 		);
+	}
+}
+
+const newFileExtensions: Record<string, string> = {
+	javascript: '.js',
+	javascriptreact: '.jsx',
+	typescript: '.ts',
+	typescriptreact: '.tsx',
+};
+
+/**
+ * The file that "Move to a new file" makes, when TypeScript cannot name it: it takes the extension from the name of the file, and throws
+ * when it does not know that extension (`.astro`). Like the name TypeScript gives, it is that of the first thing that moves.
+ */
+function getNewFileName(ctx: SharedContext, { fileName, range }: RefactorData, document: TextDocument) {
+	if (/\.[cm]?[jt]sx?$/.test(fileName)) {
+		return;
+	}
+	const moved = ctx.languageService.getNavigationTree(fileName).childItems?.find(({ spans }) =>
+		spans.some(({ start, length }) => start <= range.end && start + length >= range.pos)
+	);
+	const name = moved && /^[\w$]+$/.test(moved.text) ? moved.text : 'newFile';
+	const extension = newFileExtensions[document.languageId];
+	const directory = path.dirname(fileName);
+	for (let i = 0;; i++) {
+		const newFile = path.join(directory, name + (i ? `.${i}` : '') + extension);
+		if (!ctx.languageServiceHost.fileExists(newFile)) {
+			return newFile;
+		}
 	}
 }
 
