@@ -73,12 +73,9 @@ export function create({
 			...await context.env.getConfiguration?.('html.format'),
 		};
 		// https://github.com/microsoft/vscode/blob/a8f73340be02966c3816a2f23cb7e446a3a7cb9b/extensions/html-language-features/server/src/modes/htmlMode.ts#L47-L51
-		if (formatSettings.contentUnformatted) {
-			formatSettings.contentUnformatted = formatSettings.contentUnformatted + ',script';
-		}
-		else {
-			formatSettings.contentUnformatted = 'script';
-		}
+		// Without a setting the formatter keeps `pre` and `textarea`. A list takes the place of these, so they are in it here.
+		const contentUnformatted = formatSettings.contentUnformatted ?? 'pre,textarea';
+		formatSettings.contentUnformatted = contentUnformatted ? contentUnformatted + ',script' : 'script';
 		return formatSettings;
 	},
 	getCompletionConfiguration = async (_document, context) => {
