@@ -32,12 +32,12 @@ const hostPlugin: LanguagePlugin = {
 		return {
 			id: 'root',
 			languageId: 'host',
-			snapshot,
+			text,
 			mappings: [],
 			embeddedCodes: [{
 				id: 'script',
 				languageId: 'typescript',
-				snapshot: ts.ScriptSnapshot.fromString(prefix + content + '\nexport default generated;\n'),
+				text: prefix + content + '\nexport default generated;\n',
 				mappings: [{
 					sourceOffsets: [start],
 					generatedOffsets: [prefix.length],

@@ -15,7 +15,7 @@
 		"@tsslint/compat-eslint": "latest",
 		"@typescript-eslint/eslint-plugin": "latest",
 		"dprint": "latest",
-		"@volar/language-service": "~2.5.0-alpha.1",
+		"@volar/language-service": "~2.5.0-alpha.2",
 		"typescript": "latest",
 		"vitest": "latest"
 	}
