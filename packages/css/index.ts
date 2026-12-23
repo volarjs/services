@@ -284,103 +284,32 @@ export function create({
 
 						const formatOptions = await getFormattingOptions(document, options, context);
 
-						let formatDocument = document;
-						let prefixes = [];
-						let suffixes = [];
-
-						if (codeOptions?.initialIndentLevel) {
-							const documentText = document.getText();
-							const lastSuffix = endWithNewLine(documentText) ? '}' : '\n}';
-							for (let i = 0; i < codeOptions.initialIndentLevel; i++) {
-								if (i === codeOptions.initialIndentLevel - 1) {
-									prefixes.push('_', '{');
-									suffixes.unshift(lastSuffix);
-								}
-								else {
-									prefixes.push('_', '{\n');
-									suffixes.unshift('\n}');
-								}
-							}
-							formatDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								prefixes.join('') + documentText + suffixes.join(''),
-							);
-							formatRange = {
-								start: formatDocument.positionAt(0),
-								end: formatDocument.positionAt(formatDocument.getText().length),
-							};
+						if (!codeOptions) {
+							return cssLs.format(document, formatRange, formatOptions);
 						}
 
-						let edits = cssLs.format(formatDocument, formatRange, formatOptions);
-
-						if (codeOptions) {
-							let newText = TextDocument.applyEdits(formatDocument, edits);
-							for (const prefix of prefixes) {
-								newText = newText.trimStart().slice(prefix.trim().length);
-							}
-							for (const suffix of suffixes.reverse()) {
-								newText = newText.trimEnd().slice(0, -suffix.trim().length);
-							}
-							if (!codeOptions.initialIndentLevel && codeOptions.level > 0) {
-								newText = ensureNewLines(newText);
-							}
-							edits = [{
-								range: {
-									start: document.positionAt(0),
-									end: document.positionAt(document.getText().length),
-								},
-								newText,
-							}];
+						const text = document.getText();
+						const format = (text: string) => {
+							const formatDocument = TextDocument.create(document.uri, document.languageId, document.version, text);
+							return TextDocument.applyEdits(formatDocument, cssLs.format(formatDocument, undefined, formatOptions));
+						};
+						// The formatter has no option for the level that the code starts at: it is given in as many blocks.
+						const { level, initialIndentLevel } = codeOptions;
+						let newText = format(
+							'_{'.repeat(initialIndentLevel)
+								+ (initialIndentLevel ? text.replace(/\n?[ \t]*$/, '\n') : text.trim())
+								+ '}'.repeat(initialIndentLevel),
+						);
+						for (let i = 0; i < initialIndentLevel; i++) {
+							newText = newText.trim().replace(/^_\s*\{|\}$/g, '');
 						}
-
-						return edits;
-
-						function ensureNewLines(newText: string) {
-							const verifySuffix = endWithNewLine(newText) ? '}' : '\n}';
-							const verifyDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								'_ {' + newText + verifySuffix,
-							);
-							const verifyEdits = cssLs.format(verifyDocument, undefined, formatOptions);
-							let verifyText = TextDocument.applyEdits(verifyDocument, verifyEdits);
-							verifyText = verifyText.trimStart().slice('_'.length);
-							verifyText = verifyText.trim().slice('{'.length, -'}'.length);
-							if (startWithNewLine(verifyText) !== startWithNewLine(newText)) {
-								if (startWithNewLine(verifyText)) {
-									newText = '\n' + newText;
-								}
-								else if (newText.startsWith('\n')) {
-									newText = newText.slice(1);
-								}
-								else if (newText.startsWith('\r\n')) {
-									newText = newText.slice(2);
-								}
-							}
-							if (endWithNewLine(verifyText) !== endWithNewLine(newText)) {
-								if (endWithNewLine(verifyText)) {
-									newText = newText + '\n';
-								}
-								else if (newText.endsWith('\n')) {
-									newText = newText.slice(0, -1);
-								}
-								else if (newText.endsWith('\r\n')) {
-									newText = newText.slice(0, -2);
-								}
-							}
-							return newText;
+						if (!initialIndentLevel && level && newText) {
+							newText = `\n${newText.trim()}\n`;
 						}
-
-						function startWithNewLine(text: string) {
-							return text.startsWith('\n') || text.startsWith('\r\n');
-						}
-
-						function endWithNewLine(text: string) {
-							return text.endsWith('\n') || text.endsWith('\r\n');
-						}
+						return [{
+							range: { start: document.positionAt(0), end: document.positionAt(text.length) },
+							newText,
+						}];
 					});
 				},
 			};

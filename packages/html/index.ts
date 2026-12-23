@@ -44,6 +44,15 @@ export function resolveReference(ref: string, baseUri: URI, workspaceFolders: UR
 	}
 }
 
+/** A selection of lines ends at the start of the next one, which is not in it. */
+function excludeLastLineBreak(document: TextDocument, { start, end }: html.Range): html.Range {
+	const { length } = document.getText();
+	const endOffset = document.offsetAt(end);
+	return end.character || !end.line || endOffset === length
+		? { start, end }
+		: { start, end: document.positionAt(endOffset - 1) };
+}
+
 export function create({
 	documentSelector = ['html'],
 	configurationSections = {
@@ -264,117 +273,35 @@ export function create({
 							return;
 						}
 
-						// https://github.com/microsoft/vscode/blob/dce493cb6e36346ef2714e82c42ce14fc461b15c/extensions/html-language-features/server/src/modes/formatting.ts#L13-L23
-						const endPos = formatRange.end;
-						let endOffset = document.offsetAt(endPos);
-						const content = document.getText();
-						if (endPos.character === 0 && endPos.line > 0 && endOffset !== content.length) {
-							// if selection ends after a new line, exclude that new line
-							const prevLineStart = document.offsetAt({ line: endPos.line - 1, character: 0 });
-							while (isEOL(content, endOffset - 1) && endOffset > prevLineStart) {
-								endOffset--;
-							}
-							formatRange = {
-								start: formatRange.start,
-								end: document.positionAt(endOffset),
-							};
-						}
-
 						const formatSettings = await getFormattingOptions(document, options, context);
-
-						let formatDocument = document;
-						let prefixes = [];
-						let suffixes = [];
-
-						if (codeOptions?.initialIndentLevel) {
-							for (let i = 0; i < codeOptions.initialIndentLevel; i++) {
-								if (i === codeOptions.initialIndentLevel - 1) {
-									prefixes.push('<template>');
-									suffixes.unshift('</template>');
-								}
-								else {
-									prefixes.push('<template>\n');
-									suffixes.unshift('\n</template>');
-								}
-							}
-							formatDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								prefixes.join('') + document.getText() + suffixes.join(''),
-							);
-							formatRange = {
-								start: formatDocument.positionAt(0),
-								end: formatDocument.positionAt(formatDocument.getText().length),
-							};
+						if (!codeOptions) {
+							return htmlLs.format(document, excludeLastLineBreak(document, formatRange), formatSettings);
 						}
 
-						let edits = htmlLs.format(formatDocument, formatRange, formatSettings);
-
-						if (codeOptions) {
-							let newText = TextDocument.applyEdits(formatDocument, edits);
-							for (const prefix of prefixes) {
-								newText = newText.trimStart().slice(prefix.trim().length);
-							}
-							for (const suffix of suffixes.reverse()) {
-								newText = newText.trimEnd().slice(0, -suffix.trim().length);
-							}
-							if (!codeOptions.initialIndentLevel && codeOptions.level > 0) {
-								newText = ensureNewLines(newText);
-							}
-							edits = [{
-								range: {
-									start: document.positionAt(0),
-									end: document.positionAt(document.getText().length),
-								},
-								newText,
-							}];
+						const text = document.getText();
+						const format = (text: string) => {
+							const formatDocument = TextDocument.create(document.uri, document.languageId, document.version, text);
+							return TextDocument.applyEdits(formatDocument, htmlLs.format(formatDocument, undefined, formatSettings));
+						};
+						// The formatter has no option for the level that the code starts at: it is given in as many elements.
+						const { level, initialIndentLevel } = codeOptions;
+						let newText = format(
+							'<template>'.repeat(initialIndentLevel) + text + '</template>'.repeat(initialIndentLevel),
+						);
+						for (let i = 0; i < initialIndentLevel; i++) {
+							newText = newText.trim().slice('<template>'.length, -'</template>'.length);
 						}
-
-						return edits;
-
-						function ensureNewLines(newText: string) {
-							const verifyDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								'<template>' + newText + '</template>',
-							);
-							const verifyEdits = htmlLs.format(verifyDocument, undefined, formatSettings);
-							let verifyText = TextDocument.applyEdits(verifyDocument, verifyEdits);
-							verifyText = verifyText.trim().slice('<template>'.length, -'</template>'.length);
-							if (startWithNewLine(verifyText) !== startWithNewLine(newText)) {
-								if (startWithNewLine(verifyText)) {
-									newText = '\n' + newText;
-								}
-								else if (newText.startsWith('\n')) {
-									newText = newText.slice(1);
-								}
-								else if (newText.startsWith('\r\n')) {
-									newText = newText.slice(2);
-								}
-							}
-							if (endWithNewLine(verifyText) !== endWithNewLine(newText)) {
-								if (endWithNewLine(verifyText)) {
-									newText = newText + '\n';
-								}
-								else if (newText.endsWith('\n')) {
-									newText = newText.slice(0, -1);
-								}
-								else if (newText.endsWith('\r\n')) {
-									newText = newText.slice(0, -2);
-								}
-							}
-							return newText;
+						if (!initialIndentLevel && level) {
+							// whether the code starts and ends on lines of its own is known in an element only
+							const [, start, end] = /^<template>(\n?)[^]*?(\n?)<\/template>\s*$/.exec(
+								format(`<template>${text}</template>`),
+							)!;
+							newText = start + newText.trim() + end;
 						}
-
-						function startWithNewLine(text: string) {
-							return text.startsWith('\n') || text.startsWith('\r\n');
-						}
-
-						function endWithNewLine(text: string) {
-							return text.endsWith('\n') || text.endsWith('\r\n');
-						}
+						return [{
+							range: { start: document.positionAt(0), end: document.positionAt(text.length) },
+							newText,
+						}];
 					});
 				},
 
@@ -453,16 +380,6 @@ export function create({
 			}
 		},
 	};
-}
-
-function isEOL(content: string, offset: number) {
-	return isNewlineCharacter(content.charCodeAt(offset));
-}
-
-const CR = '\r'.charCodeAt(0);
-const NL = '\n'.charCodeAt(0);
-function isNewlineCharacter(charCode: number) {
-	return charCode === CR || charCode === NL;
 }
 
 function matchDocument(selector: DocumentSelector, document: TextDocument) {
