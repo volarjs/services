@@ -463,13 +463,9 @@ export function create({
 				return script?.generated
 					? [...forEachEmbeddedCode(script.generated.root)]
 						.filter(code => matchDocument(documentSelector, code))
-						.map(code =>
-							context.documents.get(
-								context.encodeEmbeddedDocumentUri(script.id, code.id),
-								code.languageId,
-								code.snapshot,
-							)
-						)
+						.map(code => context.getEmbeddedDocument(context.encodeEmbeddedDocumentUri(script.id, code.id)))
+						.filter(embedded => embedded !== undefined)
+						.map(({ document }) => document)
 					: [];
 			}
 
