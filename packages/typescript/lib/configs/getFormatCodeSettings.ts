@@ -9,10 +9,15 @@ export async function getFormatCodeSettings(
 	options: FormattingOptions | undefined,
 ): Promise<ts.FormatCodeSettings> {
 	const config = await ctx.env.getConfiguration<any>?.(getConfigTitle(document) + '.format') ?? {};
+	// The editor tells the indentation of a file when it formats one. Before that, its settings are what is known.
+	options ??= {
+		insertSpaces: await ctx.env.getConfiguration<boolean>?.('editor.insertSpaces') ?? true,
+		tabSize: await ctx.env.getConfiguration<number>?.('editor.tabSize') ?? 4,
+	};
 	return {
-		convertTabsToSpaces: options?.insertSpaces,
-		tabSize: options?.tabSize,
-		indentSize: options?.tabSize,
+		convertTabsToSpaces: options.insertSpaces,
+		tabSize: options.tabSize,
+		indentSize: options.tabSize,
 		indentStyle: 2 satisfies ts.IndentStyle.Smart,
 		newLineCharacter: '\n',
 		insertSpaceAfterCommaDelimiter: config.insertSpaceAfterCommaDelimiter ?? true,

@@ -61,11 +61,12 @@ const hostPlugin: LanguagePlugin = {
  * The language service of a project whose only file is `fileName`. `nextSync` is called once, when a feature waits for the files
  * that TypeScript asked for: where a server handles what arrived since the request.
  */
-export function createService(fileName: string, text: string) {
+export function createService(fileName: string, text: string, settings: Record<string, unknown> = {}) {
 	const uri = URI.file(`/workspace/${fileName}`);
 	const asFileName = (uri: URI) => uri.fsPath.replace(/\\/g, '/');
 	const env: LanguageServiceEnvironment = {
 		workspaceFolders: [URI.file('/workspace')],
+		getConfiguration: async section => settings[section] as any,
 		clientCapabilities: {
 			textDocument: { codeAction: { resolveSupport: { properties: ['edit', 'command'] } } },
 			experimental: { commands: { commands: ['editor.action.rename'] } },
