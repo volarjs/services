@@ -44,6 +44,35 @@ export function resolveReference(ref: string, baseUri: URI, workspaceFolders: UR
 	}
 }
 
+/**
+ * The data of the files that the setting `css.customData` names: with a path relative to a workspace folder, or with a URI, as
+ * the client gives it for a file of an extension. A `getCustomData` that has data of its own adds it to this.
+ */
+export async function readCustomData(context: LanguageServiceContext) {
+	const setting: unknown = await context.env.getConfiguration?.('css.customData');
+	// Some clients answer with `[null]` when there is no setting.
+	const files = Array.isArray(setting) ? setting.filter(file => typeof file === 'string') : [];
+	const customData: css.ICSSDataProvider[] = [];
+	for (const file of files) {
+		const uris = /^\w[\w\d+.-]*:/.test(file)
+			? [URI.parse(file)]
+			: context.env.workspaceFolders.map(folder => Utils.resolvePath(folder, file));
+		for (const uri of uris) {
+			const json = await context.env.fs?.readFile(uri);
+			if (json) {
+				try {
+					customData.push(css.newCSSDataProvider(JSON.parse(json)));
+				}
+				catch (error) {
+					console.error(error);
+				}
+				break;
+			}
+		}
+	}
+	return customData;
+}
+
 export function create({
 	cssDocumentSelector = ['css'],
 	scssDocumentSelector = ['scss'],
@@ -73,27 +102,7 @@ export function create({
 	getLanguageSettings = async (document, context) => {
 		return await context.env.getConfiguration?.(document.languageId);
 	},
-	getCustomData = async context => {
-		const customData: string[] = await context.env.getConfiguration?.('css.customData') ?? [];
-		const newData: css.ICSSDataProvider[] = [];
-		for (const customDataPath of customData) {
-			for (const workspaceFolder of context.env.workspaceFolders) {
-				const uri = Utils.resolvePath(workspaceFolder, customDataPath);
-				const json = await context.env.fs?.readFile?.(uri);
-				if (json) {
-					try {
-						const data = JSON.parse(json);
-						newData.push(css.newCSSDataProvider(data));
-					}
-					catch (error) {
-						console.error(error);
-					}
-					break;
-				}
-			}
-		}
-		return newData;
-	},
+	getCustomData = readCustomData,
 	onDidChangeCustomData = (listener, context) => {
 		const disposable = context.env.onDidChangeConfiguration?.(listener);
 		return {

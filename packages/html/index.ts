@@ -53,6 +53,35 @@ function excludeLastLineBreak(document: TextDocument, { start, end }: html.Range
 		: { start, end: document.positionAt(endOffset - 1) };
 }
 
+/**
+ * The data of the files that the setting `html.customData` names: with a path relative to a workspace folder, or with a URI, as
+ * the client gives it for a file of an extension. A `getCustomData` that has data of its own adds it to this.
+ */
+export async function readCustomData(context: LanguageServiceContext) {
+	const setting: unknown = await context.env.getConfiguration?.('html.customData');
+	// Some clients answer with `[null]` when there is no setting.
+	const files = Array.isArray(setting) ? setting.filter(file => typeof file === 'string') : [];
+	const customData: html.IHTMLDataProvider[] = [];
+	for (const file of files) {
+		const uris = /^\w[\w\d+.-]*:/.test(file)
+			? [URI.parse(file)]
+			: context.env.workspaceFolders.map(folder => Utils.resolvePath(folder, file));
+		for (const uri of uris) {
+			const json = await context.env.fs?.readFile(uri);
+			if (json) {
+				try {
+					customData.push(html.newHTMLDataProvider(file, JSON.parse(json)));
+				}
+				catch (error) {
+					console.error(error);
+				}
+				break;
+			}
+		}
+	}
+	return customData;
+}
+
 export function create({
 	documentSelector = ['html'],
 	configurationSections = {
@@ -93,27 +122,7 @@ export function create({
 	getHoverSettings = async (_document, context) => {
 		return await context.env.getConfiguration?.('html.hover');
 	},
-	getCustomData = async context => {
-		const customData: string[] = await context.env.getConfiguration?.('html.customData') ?? [];
-		const newData: html.IHTMLDataProvider[] = [];
-		for (const customDataPath of customData) {
-			for (const workspaceFolder of context.env.workspaceFolders) {
-				const uri = Utils.resolvePath(workspaceFolder, customDataPath);
-				const json = await context.env.fs?.readFile?.(uri);
-				if (json) {
-					try {
-						const data = JSON.parse(json);
-						newData.push(html.newHTMLDataProvider(customDataPath, data));
-					}
-					catch (error) {
-						console.error(error);
-					}
-					break;
-				}
-			}
-		}
-		return newData;
-	},
+	getCustomData = readCustomData,
 	onDidChangeCustomData = (listener, context) => {
 		const disposable = context.env.onDidChangeConfiguration?.(listener);
 		return {
