@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.74 (2026-12-26)
+
+- fix(typescript): make "Move to a new file" work in a file that is not a script (#147)
+- feat(html, css): read the custom data files that extensions contribute (#146)
+- ci: do not close a pull request whose change is taken (#145)
+- ci: comment on issues and pull requests as a bot (#144)
+- fix(html): keep the text of `pre` and `textarea` when there is no setting (#143)
+- fix(typescript): read a script in the language that it has now (#142)
+- ci: test on Linux and Windows only (#141)
+- fix(typescript): keep `#region` title visible when folded in Zed (#138)
+
 ## 0.0.72 (2026-12-04)
 
 - fix(typescript): follow VS Code's unified js/ts settings through a client middleware (#137)
