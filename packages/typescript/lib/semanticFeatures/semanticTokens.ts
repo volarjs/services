@@ -1,7 +1,7 @@
 import type * as vscode from '@volar/language-service';
 import type * as ts from 'typescript';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import { safeCall } from '../shared';
+import { EarlierDocument, safeCall } from '../shared';
 import { convertTextSpan } from '../utils/lspConverters';
 import type { SharedContext } from './types';
 
@@ -63,6 +63,10 @@ export function convertClassificationsToSemanticTokens(
 
 		const tokenModifiers = getTokenModifierFromClassification(tsClassification);
 
+		if (document instanceof EarlierDocument && document.isInserted(offset, offset + length)) {
+			continue;
+		}
+
 		// we can use the document's range conversion methods because the result is at the same version as the document
 		const { start: startPos, end: endPos } = convertTextSpan({ start: offset, length }, document);
 		const serverToken = tsTokenTypeToServerTokenType(tokenType);
@@ -74,10 +78,7 @@ export function convertClassificationsToSemanticTokens(
 		for (let line = startPos.line; line <= endPos.line; line++) {
 			const startCharacter = line === startPos.line ? startPos.character : 0;
 			const endCharacter = line === endPos.line ? endPos.character : docLineLength(document, line);
-			// what was inserted since `document` has no length in it
-			if (endCharacter > startCharacter) {
-				tokens.push([line, startCharacter, endCharacter - startCharacter, serverToken, serverTokenModifiers]);
-			}
+			tokens.push([line, startCharacter, endCharacter - startCharacter, serverToken, serverTokenModifiers]);
 		}
 	}
 

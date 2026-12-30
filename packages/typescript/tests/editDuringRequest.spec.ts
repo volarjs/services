@@ -113,6 +113,33 @@ for (
 				await expect(ask(questions[name]), name).rejects.toMatchObject({ code: -32801 });
 			}
 		});
+
+		const words = ['hover', 'definition', 'references', 'highlights', 'rename range', 'call hierarchy'];
+		test.each(words)('%s: no answer about a word that is another one now', async name => {
+			for (const later of ['getAreas({', 'xgetArea({', 'getA({']) {
+				create(script.replace('getArea({', later));
+				await expect(ask(questions[name]), later).rejects.toMatchObject({ code: -32801 });
+				service.languageService.dispose();
+			}
+			create();
+		});
+
+		test('semantic tokens: only of words that are still there', async () => {
+			for (const [word, later] of [['const area', 'constarea'], ['getArea(shape', 'getAreas(shape'], ['getArea(shape', 'getA(shape']]) {
+				create(script.replace(word, later));
+				const lines = (before + script + after).split('\n'), data = await ask(questions['semantic tokens']) as number[];
+				const words: string[] = [];
+				for (let i = 0, line = 0, start = 0; i < data.length; i += 5) {
+					start = data[i] ? data[i + 1] : start + data[i + 1];
+					line += data[i];
+					words.push(lines[line].slice(start, start + data[i + 2]));
+				}
+				const known = ['Shape', 'area', 'getArea', 'shape'];
+				expect(words.filter(word => !known.includes(word)), later).toEqual([]);
+				service.languageService.dispose();
+			}
+			create();
+		});
 	});
 }
 

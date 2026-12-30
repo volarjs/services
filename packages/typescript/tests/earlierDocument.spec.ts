@@ -7,8 +7,12 @@ describe.each(
 	[
 		['of the word', false, [
 			['x foo|', 'yy foo', 'yy foo|'],
-			['fo|', 'foo', 'fo|o'],
+			['fo|', 'foo', undefined],
+			['f|oo', 'foox', undefined],
+			['|foo', 'xfoo', undefined],
+			['x |foo', 'xfoo', undefined],
 			['|foo', 'x foo', 'x |foo'],
+			['foo|', 'foo x', 'foo| x'],
 			['x |foo', 'foo', '|foo'],
 			['f(|a)', 'f(b, a)', 'f(b, |a)'],
 			['foo|', 'fo', undefined],
@@ -46,4 +50,17 @@ test.each([
 		.rangeOf(found.indexOf('['), found.indexOf(']') - 1);
 	const [start, end] = [range.start, range.end].map(position => document.offsetAt(position));
 	expect(`${text.slice(0, start)}[${text.slice(start, end)}]${text.slice(end)}`).toBe(expected);
+});
+
+test.each([
+	['foo', 'x[y]z', true],
+	['foo', '[foox]', true],
+	['x foo', '[xfoo]', true],
+	['foo bar', '[foo] x', false],
+	['foo', 'x[] foo', true],
+	['foo', '[]x foo', false],
+	['f(a)', '[f(b)]', false],
+])('%s was edited, and has %s not any more: %s', (text, found, expected) => {
+	const earlier = new EarlierDocument(TextDocument.create('', '', 0, text), found.replace(/[[\]]/g, ''));
+	expect(earlier.isInserted(found.indexOf('['), found.indexOf(']') - 1)).toBe(expected);
 });

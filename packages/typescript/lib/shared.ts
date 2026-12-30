@@ -39,6 +39,8 @@ export class EarlierDocument implements TextDocument {
 	private readonly start: number;
 	private readonly end: number;
 	private readonly newEnd: number;
+	/** As `start`, `end` and `newEnd`, but with the rest of a word that the edit changed or joined. */
+	private readonly words: { start: number; end: number; newEnd: number };
 
 	constructor(private readonly document: TextDocument, newText: string) {
 		const text = document.getText();
@@ -54,6 +56,18 @@ export class EarlierDocument implements TextDocument {
 		this.start = start;
 		this.end = text.length - end;
 		this.newEnd = newText.length - end;
+
+		if (isWordCharacter(text[start]) || isWordCharacter(newText[start])) {
+			while (isWordCharacter(text[start - 1])) {
+				start--;
+			}
+		}
+		if (isWordCharacter(text[this.end - 1]) || isWordCharacter(newText[this.newEnd - 1])) {
+			while (isWordCharacter(text[text.length - end])) {
+				end--;
+			}
+		}
+		this.words = { start, end: text.length - end, newEnd: newText.length - end };
 	}
 
 	get uri() {
@@ -95,24 +109,32 @@ export class EarlierDocument implements TextDocument {
 	}
 
 	/**
-	 * The offset of the word that begins at `position` or that it is in, if `ofTextBefore` is not set, else of the text that ends
-	 * there. Undefined if the edit replaced that.
+	 * The offset of the word at `position`, if `ofTextBefore` is not set, else of the text that ends there. Undefined if the edit
+	 * replaced that, or if the word is a part of another one now.
 	 */
 	findOffset(position: Position, ofTextBefore: boolean) {
 		const offset = this.document.offsetAt(position);
-		const isBefore = ofTextBefore || !/[\w$]/.test(this.document.getText().charAt(offset));
-		if (isBefore ? offset <= this.start : offset < this.start) {
-			return offset;
+		if (ofTextBefore) {
+			return offset <= this.start ? offset : offset > this.end ? offset - this.end + this.newEnd : undefined;
 		}
-		if (isBefore ? offset > this.end : offset >= this.end) {
-			return offset - this.end + this.newEnd;
+		const { start, end } = this.words;
+		const isAtEnd = !isWordCharacter(this.document.getText()[offset]);
+		const isBefore = isAtEnd ? offset <= start : offset < start;
+		if (!isBefore && (isAtEnd ? offset <= end : offset < end)) {
+			return;
 		}
+		return isBefore ? offset : offset - this.end + this.newEnd;
 	}
 
-	/** Whether the edit inserted all from `start` to `end`, offsets in the new text: `document` has no such place, or it is unknown. */
+	/** Whether the edit made what is from `start` to `end`, offsets in the new text, or a part of it: `document` has no such place. */
 	isInserted(start: number, end: number) {
-		return this.start <= start && start < this.newEnd && this.start < end && end <= this.newEnd;
+		const { words } = this;
+		return start < words.newEnd && end > words.start && (start >= words.start || end <= words.newEnd);
 	}
+}
+
+function isWordCharacter(character: string | undefined) {
+	return character !== undefined && /[\w$]/.test(character);
 }
 
 export function safeCall<T>(cb: () => T) {
