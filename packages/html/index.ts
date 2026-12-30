@@ -44,6 +44,44 @@ export function resolveReference(ref: string, baseUri: URI, workspaceFolders: UR
 	}
 }
 
+/** A selection of lines ends at the start of the next one, which is not in it. */
+function excludeLastLineBreak(document: TextDocument, { start, end }: html.Range): html.Range {
+	const { length } = document.getText();
+	const endOffset = document.offsetAt(end);
+	return end.character || !end.line || endOffset === length
+		? { start, end }
+		: { start, end: document.positionAt(endOffset - 1) };
+}
+
+/**
+ * The data of the files that the setting `html.customData` names: with a path relative to a workspace folder, or with a URI, as
+ * the client gives it for a file of an extension. A `getCustomData` that has data of its own adds it to this.
+ */
+export async function readCustomData(context: LanguageServiceContext) {
+	const setting: unknown = await context.env.getConfiguration?.('html.customData');
+	// Some clients answer with `[null]` when there is no setting.
+	const files = Array.isArray(setting) ? setting.filter(file => typeof file === 'string') : [];
+	const customData: html.IHTMLDataProvider[] = [];
+	for (const file of files) {
+		const uris = /^\w[\w\d+.-]*:/.test(file)
+			? [URI.parse(file)]
+			: context.env.workspaceFolders.map(folder => Utils.resolvePath(folder, file));
+		for (const uri of uris) {
+			const json = await context.env.fs?.readFile(uri);
+			if (json) {
+				try {
+					customData.push(html.newHTMLDataProvider(file, JSON.parse(json)));
+				}
+				catch (error) {
+					console.error(error);
+				}
+				break;
+			}
+		}
+	}
+	return customData;
+}
+
 export function create({
 	documentSelector = ['html'],
 	configurationSections = {
@@ -73,12 +111,9 @@ export function create({
 			...await context.env.getConfiguration?.('html.format'),
 		};
 		// https://github.com/microsoft/vscode/blob/a8f73340be02966c3816a2f23cb7e446a3a7cb9b/extensions/html-language-features/server/src/modes/htmlMode.ts#L47-L51
-		if (formatSettings.contentUnformatted) {
-			formatSettings.contentUnformatted = formatSettings.contentUnformatted + ',script';
-		}
-		else {
-			formatSettings.contentUnformatted = 'script';
-		}
+		// Without a setting the formatter keeps `pre` and `textarea`. A list takes the place of these, so they are in it here.
+		const contentUnformatted = formatSettings.contentUnformatted ?? 'pre,textarea';
+		formatSettings.contentUnformatted = contentUnformatted ? contentUnformatted + ',script' : 'script';
 		return formatSettings;
 	},
 	getCompletionConfiguration = async (_document, context) => {
@@ -87,27 +122,7 @@ export function create({
 	getHoverSettings = async (_document, context) => {
 		return await context.env.getConfiguration?.('html.hover');
 	},
-	getCustomData = async context => {
-		const customData: string[] = await context.env.getConfiguration?.('html.customData') ?? [];
-		const newData: html.IHTMLDataProvider[] = [];
-		for (const customDataPath of customData) {
-			for (const workspaceFolder of context.env.workspaceFolders) {
-				const uri = Utils.resolvePath(workspaceFolder, customDataPath);
-				const json = await context.env.fs?.readFile?.(uri);
-				if (json) {
-					try {
-						const data = JSON.parse(json);
-						newData.push(html.newHTMLDataProvider(customDataPath, data));
-					}
-					catch (error) {
-						console.error(error);
-					}
-					break;
-				}
-			}
-		}
-		return newData;
-	},
+	getCustomData = readCustomData,
 	onDidChangeCustomData = (listener, context) => {
 		const disposable = context.env.onDidChangeConfiguration?.(listener);
 		return {
@@ -267,117 +282,35 @@ export function create({
 							return;
 						}
 
-						// https://github.com/microsoft/vscode/blob/dce493cb6e36346ef2714e82c42ce14fc461b15c/extensions/html-language-features/server/src/modes/formatting.ts#L13-L23
-						const endPos = formatRange.end;
-						let endOffset = document.offsetAt(endPos);
-						const content = document.getText();
-						if (endPos.character === 0 && endPos.line > 0 && endOffset !== content.length) {
-							// if selection ends after a new line, exclude that new line
-							const prevLineStart = document.offsetAt({ line: endPos.line - 1, character: 0 });
-							while (isEOL(content, endOffset - 1) && endOffset > prevLineStart) {
-								endOffset--;
-							}
-							formatRange = {
-								start: formatRange.start,
-								end: document.positionAt(endOffset),
-							};
-						}
-
 						const formatSettings = await getFormattingOptions(document, options, context);
-
-						let formatDocument = document;
-						let prefixes = [];
-						let suffixes = [];
-
-						if (codeOptions?.initialIndentLevel) {
-							for (let i = 0; i < codeOptions.initialIndentLevel; i++) {
-								if (i === codeOptions.initialIndentLevel - 1) {
-									prefixes.push('<template>');
-									suffixes.unshift('</template>');
-								}
-								else {
-									prefixes.push('<template>\n');
-									suffixes.unshift('\n</template>');
-								}
-							}
-							formatDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								prefixes.join('') + document.getText() + suffixes.join(''),
-							);
-							formatRange = {
-								start: formatDocument.positionAt(0),
-								end: formatDocument.positionAt(formatDocument.getText().length),
-							};
+						if (!codeOptions) {
+							return htmlLs.format(document, excludeLastLineBreak(document, formatRange), formatSettings);
 						}
 
-						let edits = htmlLs.format(formatDocument, formatRange, formatSettings);
-
-						if (codeOptions) {
-							let newText = TextDocument.applyEdits(formatDocument, edits);
-							for (const prefix of prefixes) {
-								newText = newText.trimStart().slice(prefix.trim().length);
-							}
-							for (const suffix of suffixes.reverse()) {
-								newText = newText.trimEnd().slice(0, -suffix.trim().length);
-							}
-							if (!codeOptions.initialIndentLevel && codeOptions.level > 0) {
-								newText = ensureNewLines(newText);
-							}
-							edits = [{
-								range: {
-									start: document.positionAt(0),
-									end: document.positionAt(document.getText().length),
-								},
-								newText,
-							}];
+						const text = document.getText();
+						const format = (text: string) => {
+							const formatDocument = TextDocument.create(document.uri, document.languageId, document.version, text);
+							return TextDocument.applyEdits(formatDocument, htmlLs.format(formatDocument, undefined, formatSettings));
+						};
+						// The formatter has no option for the level that the code starts at: it is given in as many elements.
+						const { level, initialIndentLevel } = codeOptions;
+						let newText = format(
+							'<template>'.repeat(initialIndentLevel) + text + '</template>'.repeat(initialIndentLevel),
+						);
+						for (let i = 0; i < initialIndentLevel; i++) {
+							newText = newText.trim().slice('<template>'.length, -'</template>'.length);
 						}
-
-						return edits;
-
-						function ensureNewLines(newText: string) {
-							const verifyDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								'<template>' + newText + '</template>',
-							);
-							const verifyEdits = htmlLs.format(verifyDocument, undefined, formatSettings);
-							let verifyText = TextDocument.applyEdits(verifyDocument, verifyEdits);
-							verifyText = verifyText.trim().slice('<template>'.length, -'</template>'.length);
-							if (startWithNewLine(verifyText) !== startWithNewLine(newText)) {
-								if (startWithNewLine(verifyText)) {
-									newText = '\n' + newText;
-								}
-								else if (newText.startsWith('\n')) {
-									newText = newText.slice(1);
-								}
-								else if (newText.startsWith('\r\n')) {
-									newText = newText.slice(2);
-								}
-							}
-							if (endWithNewLine(verifyText) !== endWithNewLine(newText)) {
-								if (endWithNewLine(verifyText)) {
-									newText = newText + '\n';
-								}
-								else if (newText.endsWith('\n')) {
-									newText = newText.slice(0, -1);
-								}
-								else if (newText.endsWith('\r\n')) {
-									newText = newText.slice(0, -2);
-								}
-							}
-							return newText;
+						if (!initialIndentLevel && level) {
+							// whether the code starts and ends on lines of its own is known in an element only
+							const [, start, end] = /^<template>(\n?)[^]*?(\n?)<\/template>\s*$/.exec(
+								format(`<template>${text}</template>`),
+							)!;
+							newText = start + newText.trim() + end;
 						}
-
-						function startWithNewLine(text: string) {
-							return text.startsWith('\n') || text.startsWith('\r\n');
-						}
-
-						function endWithNewLine(text: string) {
-							return text.endsWith('\n') || text.endsWith('\r\n');
-						}
+						return [{
+							range: { start: document.positionAt(0), end: document.positionAt(text.length) },
+							newText,
+						}];
 					});
 				},
 
@@ -456,16 +389,6 @@ export function create({
 			}
 		},
 	};
-}
-
-function isEOL(content: string, offset: number) {
-	return isNewlineCharacter(content.charCodeAt(offset));
-}
-
-const CR = '\r'.charCodeAt(0);
-const NL = '\n'.charCodeAt(0);
-function isNewlineCharacter(charCode: number) {
-	return charCode === CR || charCode === NL;
 }
 
 function matchDocument(selector: DocumentSelector, document: TextDocument) {

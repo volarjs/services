@@ -13,7 +13,7 @@ div#app.row(title="t", hidden)
 `;
 
 test('only HTML that is written in the pug code is mapped as verbatim', () => {
-	const [, htmlDocument, map] = pugLs.parsePugDocument(pugCode).docs;
+	const { document: htmlDocument, map } = pugLs.parsePugDocument(pugCode).docs;
 	const texts = (kind: SpanMapKind) =>
 		map.segments
 			.filter(segment => segment.kind === kind)
@@ -29,7 +29,7 @@ test('only HTML that is written in the pug code is mapped as verbatim', () => {
 
 test('a place inside of the `class` of a class literal is its `.`, and not an exact place behind it', () => {
 	const code = 'p.row';
-	const [, htmlDocument, map] = pugLs.parsePugDocument(code).docs;
+	const { document: htmlDocument, map } = pugLs.parsePugDocument(code).docs;
 	const start = htmlDocument.getText().indexOf('class');
 	expect(map.virtualToOriginalSpan({ pos: start + 2, end: start + 4 })).toEqual({
 		range: { pos: 1, end: 2 },

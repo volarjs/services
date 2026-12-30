@@ -4,7 +4,7 @@ import type { PugDocument } from '../pugDocument';
 
 export function register(htmlLs: html.LanguageService) {
 	return (pugDoc: PugDocument, initialOffset = 0) => {
-		const [pugTextDocument, htmlTextDocument, map] = pugDoc.docs;
+		const { source: pugTextDocument, document: htmlTextDocument, map } = pugDoc.docs;
 		const htmlOffset = map.segments.find(segment => segment.originalStart >= initialOffset)?.virtualStart;
 
 		if (htmlOffset === undefined) {

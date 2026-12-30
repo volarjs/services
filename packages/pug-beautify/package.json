@@ -1,6 +1,6 @@
 {
 	"name": "volar-service-pug-beautify",
-	"version": "0.1.0-alpha.4",
+	"version": "0.1.0-alpha.5",
 	"description": "Integrate pug-beautify into Volar",
 	"homepage": "https://github.com/volarjs/services/tree/master/packages/pug-beautify",
 	"bugs": "https://github.com/volarjs/services/issues",
@@ -27,7 +27,7 @@
 		"@johnsoncodehk/pug-beautify": "^0.2.2"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~3.0.0-alpha.2"
+		"@volar/language-service": "~3.0.0-alpha.3"
 	},
 	"peerDependenciesMeta": {
 		"@volar/language-service": {

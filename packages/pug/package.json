@@ -1,6 +1,6 @@
 {
 	"name": "volar-service-pug",
-	"version": "0.1.0-alpha.4",
+	"version": "0.1.0-alpha.5",
 	"description": "Integrate Pug into Volar",
 	"homepage": "https://github.com/volarjs/services/tree/master/packages/pug",
 	"bugs": "https://github.com/volarjs/services/issues",
@@ -24,9 +24,9 @@
 		"url": "https://github.com/johnsoncodehk"
 	},
 	"dependencies": {
-		"@volar/language-service": "~3.0.0-alpha.2",
+		"@volar/language-service": "~3.0.0-alpha.3",
 		"muggle-pug": "^0.2.1",
-		"volar-service-html": "0.1.0-alpha.4",
+		"volar-service-html": "0.1.0-alpha.5",
 		"vscode-html-languageservice": "^5.3.0",
 		"vscode-languageserver-textdocument": "^1.0.11"
 	},

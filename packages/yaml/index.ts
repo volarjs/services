@@ -88,6 +88,9 @@ export function create({
 			hoverProvider: true,
 			documentLinkProvider: {},
 			foldingRangeProvider: true,
+			renameProvider: {
+				prepareProvider: true,
+			},
 			selectionRangeProvider: true,
 		},
 		create(context): LanguageServicePluginInstance<Provide> {
@@ -175,6 +178,12 @@ export function create({
 				provideOnTypeFormattingEdits(document, position, key, options) {
 					return worker(document, () => {
 						return ls.doDocumentOnTypeFormatting(document, { ch: key, options, position, textDocument: document });
+					});
+				},
+
+				provideRenameRange(document, position) {
+					return worker(document, () => {
+						return ls.prepareRename(document, { position, textDocument: document });
 					});
 				},
 

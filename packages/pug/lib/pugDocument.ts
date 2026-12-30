@@ -1,5 +1,4 @@
-import { defaultMapperFactory } from '@volar/language-service';
-import type { DocumentsAndMap } from '@volar/language-service/lib/utils/featureWorkers';
+import { type MappedDocument, SpanMap } from '@volar/language-service';
 import { compile, piecesAsWritten } from 'muggle-pug';
 import type * as html from 'vscode-html-languageservice';
 import { TextDocument } from 'vscode-languageserver-textdocument';
@@ -15,11 +14,11 @@ export function register(htmlLs: html.LanguageService) {
 		const pugTextDocument = TextDocument.create('file:///file.pug', 'pug', 0, pugCode);
 		const htmlTextDocument = TextDocument.create('foo.html', 'html', 0, html);
 		const htmlDocument = htmlLs.parseHTMLDocument(htmlTextDocument);
-		const docs: DocumentsAndMap = [
-			pugTextDocument,
-			htmlTextDocument,
-			defaultMapperFactory(mappings),
-		];
+		const docs: MappedDocument = {
+			source: pugTextDocument,
+			document: htmlTextDocument,
+			map: new SpanMap(mappings),
+		};
 
 		return {
 			ast: compiled.ast,

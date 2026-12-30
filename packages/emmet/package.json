@@ -1,6 +1,6 @@
 {
 	"name": "volar-service-emmet",
-	"version": "0.1.0-alpha.4",
+	"version": "0.1.0-alpha.5",
 	"description": "Integrate @vscode/emmet-helper into Volar",
 	"homepage": "https://github.com/volarjs/services/tree/master/packages/emmet",
 	"bugs": "https://github.com/volarjs/services/issues",
@@ -33,7 +33,7 @@
 		"@types/node": "latest"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~3.0.0-alpha.2"
+		"@volar/language-service": "~3.0.0-alpha.3"
 	},
 	"peerDependenciesMeta": {
 		"@volar/language-service": {

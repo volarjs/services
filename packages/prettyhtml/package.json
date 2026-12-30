@@ -1,6 +1,6 @@
 {
 	"name": "volar-service-prettyhtml",
-	"version": "0.1.0-alpha.4",
+	"version": "0.1.0-alpha.5",
 	"description": "Integrate prettyhtml into Volar",
 	"homepage": "https://github.com/volarjs/services/tree/master/packages/prettyhtml",
 	"bugs": "https://github.com/volarjs/services/issues",
@@ -27,7 +27,7 @@
 		"@starptech/prettyhtml": "^0.10.0"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~3.0.0-alpha.2"
+		"@volar/language-service": "~3.0.0-alpha.3"
 	},
 	"peerDependenciesMeta": {
 		"@volar/language-service": {

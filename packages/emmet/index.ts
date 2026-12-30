@@ -33,8 +33,6 @@ export function create({
 			let lastCompletionType: string | undefined;
 
 			return {
-				isAdditionalCompletion: true,
-
 				provideCompletionItems(document, position, completionContext) {
 					const completionResult = provideCompletionItemsInternal(document, position, completionContext);
 					if (!completionResult) {

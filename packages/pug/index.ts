@@ -118,7 +118,7 @@ export function create({
 
 				provideDocumentSymbols(document, token) {
 					return worker(document, async pugDoc => {
-						const htmlResult = await htmlService.provideDocumentSymbols?.(pugDoc.docs[1], token) ?? [];
+						const htmlResult = await htmlService.provideDocumentSymbols?.(pugDoc.docs.document, token) ?? [];
 						const pugResult = htmlResult.map(htmlSymbol =>
 							transformDocumentSymbol(
 								htmlSymbol,

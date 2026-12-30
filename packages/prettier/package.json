@@ -1,6 +1,6 @@
 {
 	"name": "volar-service-prettier",
-	"version": "0.1.0-alpha.4",
+	"version": "0.1.0-alpha.5",
 	"description": "Integrate Prettier into Volar",
 	"homepage": "https://github.com/volarjs/services/tree/master/packages/prettier",
 	"bugs": "https://github.com/volarjs/services/issues",
@@ -32,7 +32,7 @@
 		"prettier": "^3.3.2"
 	},
 	"peerDependencies": {
-		"@volar/language-service": "~3.0.0-alpha.2",
+		"@volar/language-service": "~3.0.0-alpha.3",
 		"prettier": "^2.2 || ^3.0"
 	},
 	"peerDependenciesMeta": {

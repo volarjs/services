@@ -44,6 +44,35 @@ export function resolveReference(ref: string, baseUri: URI, workspaceFolders: UR
 	}
 }
 
+/**
+ * The data of the files that the setting `css.customData` names: with a path relative to a workspace folder, or with a URI, as
+ * the client gives it for a file of an extension. A `getCustomData` that has data of its own adds it to this.
+ */
+export async function readCustomData(context: LanguageServiceContext) {
+	const setting: unknown = await context.env.getConfiguration?.('css.customData');
+	// Some clients answer with `[null]` when there is no setting.
+	const files = Array.isArray(setting) ? setting.filter(file => typeof file === 'string') : [];
+	const customData: css.ICSSDataProvider[] = [];
+	for (const file of files) {
+		const uris = /^\w[\w\d+.-]*:/.test(file)
+			? [URI.parse(file)]
+			: context.env.workspaceFolders.map(folder => Utils.resolvePath(folder, file));
+		for (const uri of uris) {
+			const json = await context.env.fs?.readFile(uri);
+			if (json) {
+				try {
+					customData.push(css.newCSSDataProvider(JSON.parse(json)));
+				}
+				catch (error) {
+					console.error(error);
+				}
+				break;
+			}
+		}
+	}
+	return customData;
+}
+
 export function create({
 	cssDocumentSelector = ['css'],
 	scssDocumentSelector = ['scss'],
@@ -73,27 +102,7 @@ export function create({
 	getLanguageSettings = async (document, context) => {
 		return await context.env.getConfiguration?.(document.languageId);
 	},
-	getCustomData = async context => {
-		const customData: string[] = await context.env.getConfiguration?.('css.customData') ?? [];
-		const newData: css.ICSSDataProvider[] = [];
-		for (const customDataPath of customData) {
-			for (const workspaceFolder of context.env.workspaceFolders) {
-				const uri = Utils.resolvePath(workspaceFolder, customDataPath);
-				const json = await context.env.fs?.readFile?.(uri);
-				if (json) {
-					try {
-						const data = JSON.parse(json);
-						newData.push(css.newCSSDataProvider(data));
-					}
-					catch (error) {
-						console.error(error);
-					}
-					break;
-				}
-			}
-		}
-		return newData;
-	},
+	getCustomData = readCustomData,
 	onDidChangeCustomData = (listener, context) => {
 		const disposable = context.env.onDidChangeConfiguration?.(listener);
 		return {
@@ -284,103 +293,32 @@ export function create({
 
 						const formatOptions = await getFormattingOptions(document, options, context);
 
-						let formatDocument = document;
-						let prefixes = [];
-						let suffixes = [];
-
-						if (codeOptions?.initialIndentLevel) {
-							const documentText = document.getText();
-							const lastSuffix = endWithNewLine(documentText) ? '}' : '\n}';
-							for (let i = 0; i < codeOptions.initialIndentLevel; i++) {
-								if (i === codeOptions.initialIndentLevel - 1) {
-									prefixes.push('_', '{');
-									suffixes.unshift(lastSuffix);
-								}
-								else {
-									prefixes.push('_', '{\n');
-									suffixes.unshift('\n}');
-								}
-							}
-							formatDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								prefixes.join('') + documentText + suffixes.join(''),
-							);
-							formatRange = {
-								start: formatDocument.positionAt(0),
-								end: formatDocument.positionAt(formatDocument.getText().length),
-							};
+						if (!codeOptions) {
+							return cssLs.format(document, formatRange, formatOptions);
 						}
 
-						let edits = cssLs.format(formatDocument, formatRange, formatOptions);
-
-						if (codeOptions) {
-							let newText = TextDocument.applyEdits(formatDocument, edits);
-							for (const prefix of prefixes) {
-								newText = newText.trimStart().slice(prefix.trim().length);
-							}
-							for (const suffix of suffixes.reverse()) {
-								newText = newText.trimEnd().slice(0, -suffix.trim().length);
-							}
-							if (!codeOptions.initialIndentLevel && codeOptions.level > 0) {
-								newText = ensureNewLines(newText);
-							}
-							edits = [{
-								range: {
-									start: document.positionAt(0),
-									end: document.positionAt(document.getText().length),
-								},
-								newText,
-							}];
+						const text = document.getText();
+						const format = (text: string) => {
+							const formatDocument = TextDocument.create(document.uri, document.languageId, document.version, text);
+							return TextDocument.applyEdits(formatDocument, cssLs.format(formatDocument, undefined, formatOptions));
+						};
+						// The formatter has no option for the level that the code starts at: it is given in as many blocks.
+						const { level, initialIndentLevel } = codeOptions;
+						let newText = format(
+							'_{'.repeat(initialIndentLevel)
+								+ (initialIndentLevel ? text.replace(/\n?[ \t]*$/, '\n') : text.trim())
+								+ '}'.repeat(initialIndentLevel),
+						);
+						for (let i = 0; i < initialIndentLevel; i++) {
+							newText = newText.trim().replace(/^_\s*\{|\}$/g, '');
 						}
-
-						return edits;
-
-						function ensureNewLines(newText: string) {
-							const verifySuffix = endWithNewLine(newText) ? '}' : '\n}';
-							const verifyDocument = TextDocument.create(
-								document.uri,
-								document.languageId,
-								document.version,
-								'_ {' + newText + verifySuffix,
-							);
-							const verifyEdits = cssLs.format(verifyDocument, undefined, formatOptions);
-							let verifyText = TextDocument.applyEdits(verifyDocument, verifyEdits);
-							verifyText = verifyText.trimStart().slice('_'.length);
-							verifyText = verifyText.trim().slice('{'.length, -'}'.length);
-							if (startWithNewLine(verifyText) !== startWithNewLine(newText)) {
-								if (startWithNewLine(verifyText)) {
-									newText = '\n' + newText;
-								}
-								else if (newText.startsWith('\n')) {
-									newText = newText.slice(1);
-								}
-								else if (newText.startsWith('\r\n')) {
-									newText = newText.slice(2);
-								}
-							}
-							if (endWithNewLine(verifyText) !== endWithNewLine(newText)) {
-								if (endWithNewLine(verifyText)) {
-									newText = newText + '\n';
-								}
-								else if (newText.endsWith('\n')) {
-									newText = newText.slice(0, -1);
-								}
-								else if (newText.endsWith('\r\n')) {
-									newText = newText.slice(0, -2);
-								}
-							}
-							return newText;
+						if (!initialIndentLevel && level && newText) {
+							newText = `\n${newText.trim()}\n`;
 						}
-
-						function startWithNewLine(text: string) {
-							return text.startsWith('\n') || text.startsWith('\r\n');
-						}
-
-						function endWithNewLine(text: string) {
-							return text.endsWith('\n') || text.endsWith('\r\n');
-						}
+						return [{
+							range: { start: document.positionAt(0), end: document.positionAt(text.length) },
+							newText,
+						}];
 					});
 				},
 			};
