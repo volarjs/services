@@ -2,13 +2,14 @@ import type * as vscode from '@volar/language-service';
 import type * as ts from 'typescript';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 import { safeCall } from '../shared';
+import { convertTextSpan } from '../utils/lspConverters';
 import type { SharedContext } from './types';
 
 export function register(ts: typeof import('typescript'), ctx: SharedContext) {
-	return (document: TextDocument, range: vscode.Range, legend: vscode.SemanticTokensLegend) => {
-		const fileName = ctx.getFileName(document);
+	return (askedDocument: TextDocument, range: vscode.Range, legend: vscode.SemanticTokensLegend) => {
+		const { fileName, document } = ctx.getQuestion(askedDocument);
 		const start = range ? document.offsetAt(range.start) : 0;
-		const length = range ? (document.offsetAt(range.end) - start) : document.getText().length;
+		const length = document.offsetAt(range ? range.end : document.positionAt(Infinity)) - start;
 
 		if (ctx.project.typescript?.languageServiceHost.getCancellationToken?.().isCancellationRequested()) {
 			return;
@@ -63,8 +64,7 @@ export function convertClassificationsToSemanticTokens(
 		const tokenModifiers = getTokenModifierFromClassification(tsClassification);
 
 		// we can use the document's range conversion methods because the result is at the same version as the document
-		const startPos = document.positionAt(offset);
-		const endPos = document.positionAt(offset + length);
+		const { start: startPos, end: endPos } = convertTextSpan({ start: offset, length }, document);
 		const serverToken = tsTokenTypeToServerTokenType(tokenType);
 		if (serverToken === undefined) {
 			continue;
@@ -74,7 +74,10 @@ export function convertClassificationsToSemanticTokens(
 		for (let line = startPos.line; line <= endPos.line; line++) {
 			const startCharacter = line === startPos.line ? startPos.character : 0;
 			const endCharacter = line === endPos.line ? endPos.character : docLineLength(document, line);
-			tokens.push([line, startCharacter, endCharacter - startCharacter, serverToken, serverTokenModifiers]);
+			// what was inserted since `document` has no length in it
+			if (endCharacter > startCharacter) {
+				tokens.push([line, startCharacter, endCharacter - startCharacter, serverToken, serverTokenModifiers]);
+			}
 		}
 	}
 

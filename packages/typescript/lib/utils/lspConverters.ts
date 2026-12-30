@@ -6,6 +6,7 @@ import type { TextDocument } from 'vscode-languageserver-textdocument';
 import type { URI } from 'vscode-uri';
 import * as PConst from '../protocol.const';
 import type { SharedContext } from '../semanticFeatures/types';
+import { ContentModifiedError, EarlierDocument } from '../shared';
 import { parseKindModifier } from '../utils/modifiers';
 import * as previewer from '../utils/previewer';
 import * as typeConverters from '../utils/typeConverters';
@@ -322,10 +323,7 @@ export function convertCompletionInfo<T>(
 			return;
 		}
 
-		let replaceRange: vscode.Range = {
-			start: document.positionAt(tsEntry.replacementSpan.start),
-			end: document.positionAt(tsEntry.replacementSpan.start + tsEntry.replacementSpan.length),
-		};
+		let replaceRange = convertTextSpan(tsEntry.replacementSpan, document);
 		// Make sure we only replace a single line at most
 		if (replaceRange.start.line !== replaceRange.end.line) {
 			replaceRange = {
@@ -634,7 +632,7 @@ export function convertHighlightSpan(span: ts.HighlightSpan, document: TextDocum
 		kind: span.kind === 'writtenReference'
 			? 3 satisfies typeof vscode.DocumentHighlightKind.Write
 			: 2 satisfies typeof vscode.DocumentHighlightKind.Read,
-		range: convertTextSpan(span.textSpan, document),
+		range: convertFoundSpan(span.textSpan, document),
 	};
 }
 
@@ -949,7 +947,7 @@ export function convertCallHierarchyItem(item: ts.CallHierarchyItem, ctx: Shared
 		detail,
 		uri: uri.toString(),
 		range: convertTextSpan(item.span, document),
-		selectionRange: convertTextSpan(item.selectionSpan, document),
+		selectionRange: convertFoundSpan(item.selectionSpan, document),
 	};
 
 	const kindModifiers = item.kindModifiers ? parseKindModifier(item.kindModifiers) : undefined;
@@ -968,7 +966,7 @@ function isSourceFileItem(item: ts.CallHierarchyItem) {
 export function convertDocumentSpanToLocation(documentSpan: ts.DocumentSpan, ctx: SharedContext): vscode.Location {
 	const uri = ctx.fileNameToUri(documentSpan.fileName);
 	const document = ctx.getTextDocument(uri);
-	const range = convertTextSpan(documentSpan.textSpan, document);
+	const range = convertFoundSpan(documentSpan.textSpan, document);
 	return {
 		uri: uri.toString(),
 		range,
@@ -1001,7 +999,7 @@ export function convertDocumentSpantoLocationLink(
 ): vscode.LocationLink {
 	const targetUri = ctx.fileNameToUri(documentSpan.fileName);
 	const document = ctx.getTextDocument(targetUri);
-	const targetSelectionRange = convertTextSpan(documentSpan.textSpan, document);
+	const targetSelectionRange = convertFoundSpan(documentSpan.textSpan, document);
 	const targetRange = documentSpan.contextSpan
 		? convertTextSpan(documentSpan.contextSpan, document)
 		: targetSelectionRange;
@@ -1016,6 +1014,14 @@ export function convertDocumentSpantoLocationLink(
 	};
 }
 
+/** The place of something that TypeScript found, elsewhere than where it was asked. */
+function convertFoundSpan(textSpan: ts.TextSpan, document: TextDocument | undefined): vscode.Range {
+	if (document instanceof EarlierDocument && document.isInserted(textSpan.start, textSpan.start + textSpan.length)) {
+		throw new ContentModifiedError(document);
+	}
+	return convertTextSpan(textSpan, document);
+}
+
 export function convertTextSpan(textSpan: ts.TextSpan, document: TextDocument | undefined): vscode.Range {
 	if (!document) {
 		return {
@@ -1023,8 +1029,12 @@ export function convertTextSpan(textSpan: ts.TextSpan, document: TextDocument | 
 			end: { line: 0, character: 0 },
 		};
 	}
+	const { start, length } = textSpan;
+	if (document instanceof EarlierDocument) {
+		return document.rangeOf(start, start + length);
+	}
 	return {
-		start: document.positionAt(textSpan.start),
-		end: document.positionAt(textSpan.start + textSpan.length),
+		start: document.positionAt(start),
+		end: document.positionAt(start + length),
 	};
 }
