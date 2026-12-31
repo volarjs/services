@@ -21,8 +21,12 @@ export function register(htmlLs: html.LanguageService) {
 			end: { line: pos.line + 1, character: 0 },
 		}).replace(/\r?\n$/, '');
 
-		// the end of an empty line, where a tag starts
-		if (line.trim() === '' && pos.character === line.length) {
+		const htmlPositions = [...getGeneratedPositions(pugDoc.docs, pos, SpanMapFeature.All)];
+
+		// the end of an empty line, where a tag starts unless the line is in the brackets of one
+		if (
+			line.trim() === '' && pos.character === line.length && !htmlPositions.some(htmlPos => isInTag(pugDoc, htmlPos))
+		) {
 			const htmlComplete = htmlLs.doComplete(
 				docForEmptyLineCompletion,
 				posForEmptyLine,
@@ -35,7 +39,7 @@ export function register(htmlLs: html.LanguageService) {
 			return htmlComplete;
 		}
 
-		for (const htmlPos of getGeneratedPositions(pugDoc.docs, pos, SpanMapFeature.All)) {
+		for (const htmlPos of htmlPositions) {
 			const htmlComplete = documentContext
 				? await htmlLs.doComplete2(
 					pugDoc.docs.document,
@@ -59,4 +63,10 @@ export function register(htmlLs: html.LanguageService) {
 			);
 		}
 	};
+}
+
+function isInTag({ docs, htmlDocument }: PugDocument, htmlPos: html.Position) {
+	const offset = docs.document.offsetAt(htmlPos);
+	const { start, startTagEnd, end } = htmlDocument.findNodeAt(offset);
+	return offset > start && offset < (startTagEnd ?? end);
 }
